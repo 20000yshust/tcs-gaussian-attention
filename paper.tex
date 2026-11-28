@@ -1,0 +1,931 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,hmargin=1in,vmargin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage[hidelinks]{hyperref}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\hypersetup{pdftitle={Gaussian Self-Attention at Long Contexts: Sharp Rates, Score Rank, and Causal Masks},pdfauthor={Niles Yang}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ind}{\mathbf 1}
+\renewcommand{\labelitemi}{\(\bullet\)}
+\title{Gaussian Self-Attention at Long Contexts\\
+       \large Sharp Rates, Score Rank, and Causal Masks}
+\author{Niles Yang}
+\date{Research manuscript, 28 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+When a softmax row concentrates on a few keys, can averaging many such
+rows still remove value noise? We study a single head on one shared
+context of $n$ independent, fixed-dimensional Gaussian tokens. At
+fixed score norm $H$, the sharp exponent for the expected error of
+pooled Lipschitz statistics is $\min\{1/2,1/(1+H^2)\}$, addressing
+the Gaussian sharpness question of Bohbot et al.\ (ICML 2026).
+When a fixed rank-$r$ score map is scaled by $H_n$, the direction of
+each query also matters. For independent scalar Gaussian values, if
+$H_n\to\infty$ and $H_n=o(\sqrt{\log n})$, the expected squared
+pooled mean is $(2\log n)^{-(r-1)/2}
+\exp[-(2+o(1))\log n/H_n^2]$. At and above the freezing scale it
+has order $(\log n)^{-(r-1)/2}$, even though the individual mean-square
+error stays positive. Both rates hold for full and causal attention.
+In the rank-one hardmax limit the full pooled mean is Gaussian, while
+the causal mean is a Gaussian variance mixture with half the limiting
+second moment. We also characterize the normalized output for any
+linear value map.
+\end{abstract}
+
+\section{Model and results}
+
+An individual attention row and the mean output of a layer use the
+same value vectors in different proportions. If ten queries each
+select one key, their average can carry the noise of ten independent
+values or of just one, depending on which indices they select.
+For centered independent unit-variance values, this distinction has an
+exact measure. The variance of the pooled output, conditional on the
+scores, is the probability that two rows sampled independently and
+uniformly select the same key when each samples from its softmax
+weights. The question is how often such agreement occurs when both
+queries search the same Gaussian context. We compute its sharp
+rate below and across the Gaussian row-freezing scale. We also
+track the prediction error when the values use the score coordinates
+themselves.
+
+Let $X_1,\ldots,X_n$ be independent $\mathcal N(0,I_d)$
+vectors. For fixed matrices $A\in\R^{d\times d}$ and
+$V\in\R^{k\times d}$, set
+\[
+ F_n(x)=\frac{\sum_{j=1}^n e^{X_j^\top A x}V X_j}
+                    {\sum_{j=1}^n e^{X_j^\top A x}},
+ \qquad F(x)=V A x,\qquad H=\norm{A}_{\mathrm{op}} .
+\]
+The population identity follows by Gaussian exponential tilting.
+The output on position $i$ is $F_n(X_i)$, including its own key and
+value. Under a causal mask the output is $F_i(X_i)$, using keys
+and values at positions $1,\ldots,i$. Gaussian tokens with
+covariance $\Sigma\succ0$ reduce to
+this model by whitening. The resulting matrices are
+$\Sigma^{1/2}A\Sigma^{1/2}$ and $V\Sigma^{1/2}$, so $H$ is the
+attention horizon of \cite{bohbot}. Dimensions and the whitened
+covariance are fixed throughout. This section keeps $A,V$ fixed.
+Section~\ref{sec:growing-results} scales $A_n=H_nB$ and studies
+the transition at $H_n$ of order $\sqrt{\log n}$.
+In a statement $Y_n=n^{-\gamma+o_{\mathbb P}(1)}$, for each fixed
+$\eta>0$ the probability that $Y_n$ lies in
+$[n^{-\gamma-\eta},n^{-\gamma+\eta}]$ tends to one.
+
+\begin{theorem}[Pooled Lipschitz statistics]\label{thm:lipschitz}
+For every fixed $A,V$ and real $1$-Lipschitz $h$, let
+\[
+ L_n(h)=\left|\frac1n\sum_{i=1}^n h(F_n(X_i))-\E h(F(X))\right|,
+ \qquad X\sim\mathcal N(0,I_d).
+\]
+Uniformly in $h$, one has $\E L_n(h)\le n^{-\beta(H)+o(1)}$, where
+\[
+ \beta(H)=\min\left\{\frac12,\frac{1}{1+H^2}\right\}.
+\]
+For each $H\ge0$ a two-coordinate head with that horizon and
+$h(t)=|t|$ has $L_n(h)=n^{-\beta(H)+o_{\mathbb P}(1)}$ and
+$\E L_n(h)=n^{-\beta(H)+o(1)}$.
+\end{theorem}
+
+\noindent For $j=1,2$ define
+\[
+ \gamma_j(H)=\min\left\{1,\frac{\sqrt{1+4j/H^2}-1}{2}\right\}
+ \quad(H>0),\qquad \gamma_j(0)=1 .
+\]
+
+\begin{theorem}[Expected error on an individual token]\label{thm:row}
+For every fixed $A$ and nonzero $V$,
+\[
+ \E\norm{F_n(X_1)-F(X_1)}^2=n^{-\gamma_1(H)+o(1)} .
+\]
+The same exponent holds for a query drawn independently of the context.
+\end{theorem}
+
+\begin{theorem}[Typical and expected errors in a Gaussian head]
+\label{thm:marked}
+Let the tokens be $(G_i,Z_i)$, where $G_i\sim\mathcal N(0,I_d)$
+and $Z_i\sim\mathcal N(0,1)$ are all independent. Let the score
+be $G_j^\top A G_i$ and the value be $Z_j$. Write $Y_i$ for the
+attention output, $Q_n=n^{-1}\sum_i Y_i^2$, and
+$P_n=(n^{-1}\sum_iY_i)^2$. Then
+\[
+\begin{array}{lcc}
+\toprule
+\text{Squared error} & \text{Exponent in probability}
+                     & \text{Exponent of expectation}\\
+\midrule
+Q_n\text{, individual tokens}&\min\{1,\,2/(1+2H^2)\}&\gamma_1(H)\\
+P_n\text{, pooled mean}&\min\{1,\,2/(1+H^2)\}&\gamma_2(H)\\
+\bottomrule
+\end{array}
+\]
+\end{theorem}
+
+The thresholds are $H=1/\sqrt{2}$ for tokenwise squared error and
+$H=1$ for the squared pooled mean. Above each threshold, the exponent
+of the expectation is strictly smaller than the exponent in a typical
+context (Figure~\ref{fig:phases}). Theorems~\ref{thm:lipschitz} and \ref{thm:row} address the
+Gaussian specialization of the sharpness question in Section 7 of
+\cite{bohbot}. Their Theorem 5.1 bounds each pooled Lipschitz
+observable with high probability. Our Theorem~\ref{thm:lipschitz}
+bounds $\sup_h\E L_n(h)$ for a fixed head and supplies a matching
+head and a fixed observable at each $H$. Their Appendix D also
+considers tokenwise error.
+
+\begin{theorem}[Causal self-attention]\label{thm:causal}
+For outputs $F_i(X_i)$, Theorem~\ref{thm:lipschitz} holds with the same exponent and
+the same matching head. For Theorem~\ref{thm:row}, the output
+at the last position, and the average of the individual
+expected squared errors over all $n$ positions, both have
+exponent $\gamma_1(H)$. All four marked-head exponents in
+Theorem~\ref{thm:marked} remain the same.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{phase-diagram.pdf}
+\caption{Exponent $\gamma$ for the two squared errors in
+Theorem~\ref{thm:marked}. At the dotted lines the power law leaves
+the parametric regime. For Lipschitz pooling, $\beta(H)$ is half
+the typical squared pooled-mean exponent.}
+\label{fig:phases}
+\end{figure}
+
+\begin{theorem}[The boundary of the parametric regime]\label{thm:critical}
+In Theorem~\ref{thm:row}, write $R_n$ for the expected
+individual squared error, with either an independent query or the
+query from the context. For $H<1/\sqrt2$, one has
+\[
+ \lim_{n\to\infty}nR_n=
+ \E_{X\sim\mathcal N(0,I_d)}
+       e^{\norm{AX}^2}\big(\norm{V}_{\mathrm F}^2+\norm{VAX}^2\big).
+\]
+At $H=1/\sqrt2$, let $E$ be the eigenspace of $A^\top A$
+for its largest eigenvalue, let $m=\dim E$, and let
+$e=\ind\{VA|_E\ne0\}$. Then
+$R_n=\Theta(n^{-1}(\log n)^{m/2+e})$.
+For causal attention, the average over all positions has order
+$n^{-1}\log n$ in the subcritical case and
+$n^{-1}(\log n)^{m/2+e+1}$ at the threshold.
+\end{theorem}
+
+\input{growing-results}
+
+\section{Why the score rank enters the pooled risk}
+
+Write $p_j=n^{-1}\sum_i w_{ij}$ for the mean weight assigned to key
+$j$. For independent unit-variance values the conditional pooled risk
+is exactly $\sum_j p_j^2$. Consider two different queries and remove
+their indices from both key lists. This changes their expected overlap
+by a polynomially small amount, uniformly in $H_n$. Given the two
+queries, the projected scores of each common key form a Gaussian pair
+whose correlation is the inner product of the two directions. If its
+absolute value is $s$, Gaussian hypercontractivity bounds the expected
+overlap by $m^{-(1-s)/(1+s)}$, with $m$ the shorter remaining list
+length. For late queries this is appreciable only within an angle of
+order $(\log n)^{-1/2}$ of either direction. Integrating over directions
+in the $r$-dimensional score space gives the factor
+$(\log n)^{-(r-1)/2}$.
+
+The reverse inequality uses all keys whose projection onto the score
+space has norm at least $z_n-K/z_n$, where
+$z_n=\Phi^{-1}(1-1/n)$ and $K$ is a fixed constant. There are
+$O_{\mathbb P}(a_n^{r-1})$ such keys. A query with score norm
+$H_n\|BG_i\|>(1+\delta)a_n$ puts a fixed fraction of its mass on these
+keys with arbitrarily high probability, for $K$ large enough.
+If these queries constitute a fraction $p_*$ of the context,
+Cauchy--Schwarz gives a pooled risk of order at least
+$p_*^2/a_n^{r-1}$. Below freezing, the Gaussian query tail costs
+$\exp[-(1+\delta)^2T_n+o(T_n)]$ per such query. The matching upper
+bound uses the same tail for each of two independent queries. This
+explains why the coefficient of $T_n$ doubles for pooling and why
+recording the score rank still matters when $T_n$ grows very slowly.
+
+Figure~\ref{fig:growing} compares this prediction across masks in a
+finite example. At $n=2048$ under rank-three hardmax, the mean squared
+pooled outputs are $0.0568$ (full) and $0.0394$ (causal), with Monte
+Carlo standard errors $0.0011$ and $0.0009$. With independent query
+and key coordinates the rank-one values at this length are already
+within $0.001$ of their limits $1/2$ and $1/4$. The exponents in
+Theorem~\ref{thm:growing} follow from the two bounds; the simulation
+illustrates the finite-context size of the effect.
+
+For softmax at $H_n=a_n$, Table~\ref{tab:soft} uses $B=I_r$:
+the query is also one of its own keys, and each value is an independent
+scalar mark. At $n=1024$ both masks retain more individual value noise
+than the limiting formula predicts. The gap is larger for the causal
+mask, which includes many shorter prefixes.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{cccccc}
+\toprule
+& \multicolumn{2}{c}{Individual risk $\E Q_n$} &
+\multicolumn{2}{c}{Pooled risk $\E P_n$} & Row limit\\
+$r$ & Full & Causal & Full & Causal & $q_1(I_r)$ \\
+\midrule
+1 & .162 (.008) & .203 (.007) & .0443 (.0026) & .0344 (.0021) & .0940\\
+3 & .428 (.006) & .476 (.005) & .0362 (.0010) & .0274 (.0009) & .3173\\
+\bottomrule
+\end{tabular}
+\caption{Finite-temperature self-attention, $n=1024$ and $H_n=\sqrt{2\log n}$.
+Entries average 64 independent Gaussian contexts with one Monte Carlo
+standard error in parentheses. Values are integrated out conditional on the scores.}
+\label{tab:soft}
+\end{table}
+
+\section{Related work and scope}
+
+Bohbot et al.~\cite{bohbot}, Theorem 5.1, give a high-probability
+sub-Gaussian upper bound on the pooled Lipschitz error with exponent
+$1/(2(1+32H^2))$. Their Gaussian mean bound has exponent
+$1/(2(1+H^2))$. They identify sharp finite-temperature
+Gaussian rates as an open direction. Their Proposition 5.3 computes
+the scalar full-hardmax error when the key coordinate is also the value.
+Theorem~\ref{thm:aligned} treats its causal counterpart.
+Boursier and Boyer~\cite{boursier} analyze
+the population limit, local concentration, and Jacobians
+with applications to in-context linear regression.
+The fixed-query partition is a Gaussian random-energy
+sum \cite{rem}. The Gaussian tilt is also an instance of
+self-normalized importance sampling \cite{importance}.
+The main additional optimizations here are over the
+Gaussian query distribution and, for the pooled
+second moment, over a key shared by two query rows.
+
+Hayase and Karakida~\cite{hayase} obtain row concentration scales
+from gaps to the largest logit. Giorlandino and Goldt~\cite{goldt}
+compute row participation in their random-energy analysis of
+transformer initialization. We use the Gaussian one-row freezing
+scale and participation formula. For pooling, all rows use the
+same keys. The probability that two rows put weight on the same
+key introduces the score-rank factor in Theorem~\ref{thm:growing}.
+The number of extreme Gaussian points has classical counterparts in
+Gaussian polytope geometry~\cite{polytope}. Concurrence probabilities
+study when several maxima share an index~\cite{concurrence}.
+Mroueh et al.~\cite{maxout} use the probability of a common Gaussian
+projection maximizer for two fixed directions as their maxout locality
+kernel.
+Andoni et al.~\cite{angularlsh} identify the fixed-angle collision
+exponent for an extreme signed Gaussian coordinate in cross-polytope
+hashing.
+Our two-query estimates include soft weights, unequal prefix
+lengths, and query radii that become rare below freezing.
+The results concern a fixed-dimensional Gaussian single layer.
+Dimension growth, learned token dependence, and propagation across
+layers require different estimates.
+
+\begingroup
+\small
+\begin{thebibliography}{10}
+\setlength{\itemsep}{2pt}
+\bibitem{bohbot} L. Bohbot, C. Letrouit, G. Peyr\'e,
+and F.-X. Vialard. Token Sample Complexity of Attention.
+\href{https://proceedings.mlr.press/v306/bohbot26a.html}{\emph{ICML}, 2026}.
+\href{https://arxiv.org/abs/2512.10656v3}{arXiv:2512.10656v3}.
+\bibitem{boursier} E. Boursier and C. Boyer.
+Softmax as Linear Attention in the Large-Prompt Regime:
+a Measure-Based Perspective.
+\href{https://proceedings.mlr.press/v306/boursier26a.html}{\emph{ICML}, 2026}.
+\href{https://arxiv.org/abs/2512.11784}{arXiv:2512.11784}.
+\bibitem{rem} A. Bovier, I. Kurkova, and M. L\"owe.
+Fluctuations of the free energy in the REM and the
+$p$-spin SK models. \emph{Annals of Probability}, 2002.
+\href{https://arxiv.org/abs/cond-mat/0007175}{arXiv:cond-mat/0007175}.
+\bibitem{importance} S. Chatterjee and P. Diaconis.
+The sample size required in importance sampling.
+\emph{Annals of Applied Probability}, 2018.
+\href{https://arxiv.org/abs/1511.01437}{arXiv:1511.01437}.
+\bibitem{hayase} T. Hayase and R. Karakida.
+A Unified Framework for Critical Scaling of Inverse Temperature in Self-Attention.
+\href{https://arxiv.org/abs/2605.12697}{arXiv:2605.12697}, 2026.
+\bibitem{goldt} A. Giorlandino and S. Goldt.
+Two failure modes of deep transformers and how to avoid them:
+a unified theory of signal propagation at initialisation.
+\emph{ICLR}, 2026. \href{https://arxiv.org/abs/2505.24333}{arXiv:2505.24333}.
+\bibitem{hyper} R. O'Donnell. \emph{Analysis of Boolean Functions}.
+Cambridge University Press, 2014.
+\href{https://doi.org/10.1017/CBO9781139814782.012}{Chapter 11, Gaussian Space and Invariance Principles}.
+\bibitem{polytope} P. Calka and J. E. Yukich.
+Variance asymptotics and scaling limits for Gaussian polytopes.
+\href{https://arxiv.org/abs/1403.1010}{arXiv:1403.1010}.
+\bibitem{concurrence} C. Dombry, M. Ribatet, and S. Stoev.
+Probabilities of concurrent extremes.
+\href{https://arxiv.org/abs/1503.05748}{arXiv:1503.05748}.
+\bibitem{angularlsh} A. Andoni, P. Indyk, T. Laarhoven,
+I. Razenshteyn, and L. Schmidt. Practical and Optimal LSH for Angular Distance.
+\href{https://arxiv.org/abs/1509.02897}{arXiv:1509.02897}, 2015.
+\bibitem{maxout} Y. Mroueh, S. Rennie, and V. Goel. Random Maxout Features.
+\href{https://arxiv.org/abs/1506.03705}{arXiv:1506.03705}, 2015.
+\end{thebibliography}
+
+\noindent\textbf{AI Disclosure Statement.}
+OpenAI Codex assisted the author with formulating the mathematical
+claims, deriving and writing the proofs, searching the literature,
+preparing the manuscripts and figures, and implementing the computational
+checks. Exact permutation averages, numerical minimization and Gaussian
+quadrature check specific formulas. The appendices provide the analytic
+arguments for the asymptotic statements.
+\endgroup
+\clearpage
+\appendix
+\section{Two estimates for Gaussian samples}
+
+Put $\ell=\log n$. For $b\ge0$ define
+\[
+ f(b)=\max_{0\le s\le1}(1-s^2+2bs)=
+ \begin{cases}1+b^2 & 0\le b\le1,\\2b & b\ge1.\end{cases}
+\]
+The expression is the Gaussian random-energy free energy in the
+normalization used here. We give the estimates needed for both
+fixed queries and queries drawn from the context.
+
+\begin{lemma}[Empirical Laplace principle]\label{lem:laplace}
+Let $G_j\sim\mathcal N(0,I_d)$ be independent and
+$g_j=G_j/\sqrt{2\ell}$. For a family $\Phi$ of uniformly bounded
+and uniformly equicontinuous functions on the closed ball of
+radius $2$, with probability tending to one,
+\[
+ \log_n\left(\frac1n\sum_j n^{\phi(g_j)}\right)
+ =\max_{\norm{z}\le1}\{\phi(z)-\norm{z}^2\}+o(1),
+ \qquad \phi\in\Phi,
+\]
+uniformly over $\Phi$. For any fixed additive tolerance in the
+logarithms the failure probability is $O(n^{-c})$ for some
+$c>0$. The functions can be defined arbitrarily outside that ball.
+\end{lemma}
+\begin{proof}
+The density of $g_j$ is $(\ell/\pi)^{d/2} n^{-\norm{z}^2}$.
+For every fixed $\delta>0$ all $g_j$ lie within radius $1+\delta$
+with failure probability $n^{1-(1+\delta)^2+o(1)}$. Cover this ball by
+finitely many cells of diameter at most $\delta$. In each
+cell $D$, a Markov bound gives at most
+$n^{1-\inf_{z\in D}\norm{z}^2+\eta}$ points, for each fixed
+$\eta>0$, with failure $n^{-\eta+o(1)}$. Projecting cells
+at distance at most $2\delta$ outside the unit ball onto it
+changes the objective by a uniform $o_\delta(1)$. This proves
+the upper bound with errors $\eta+o_\delta(1)$.
+For the lower bound take a finite $\delta$-net in the ball
+of radius $1-2\delta$. A $\delta$-neighborhood of each center
+has expected count at least
+$n^{1-\sup_{z\in D}\norm{z}^2+o(1)}\to\infty$. A binomial
+Chernoff bound gives at least half its expectation simultaneously
+for every center with superpolynomially small failure. Every point of the unit ball lies within
+$3\delta$ of a center. Uniform continuity, followed by letting
+$\delta,\eta$ tend to zero, gives the uniform lower bound.
+\end{proof}
+
+\begin{lemma}[Denominator lower tail]\label{lem:den}
+Fix $B_0<\infty$ and $\eta>0$. If $G_j$ are independent
+standard normals and $m=n-O(1)$, then for each $b\in[0,B_0]$
+there is a constant $c>0$, uniform in $b$, such that for all
+sufficiently large $n$,
+\[
+ \Pp\left\{ \sum_{j=1}^{m} e^{b\sqrt{2\ell}G_j}
+                          < n^{f(b)-\eta}\right\}\le e^{-n^c}.
+\]
+For $b\le1$ the same sum is at most $n^{f(b)+\eta}$ with
+probability at least $1-n^{-\eta}$.
+\end{lemma}
+\begin{proof}
+Choose $\delta>0$ small in terms of $\eta,B_0$ and place an
+interval of radius $\delta$ about $a=\min\{b,1-2\delta\}$
+on the $G_j/\sqrt{2\ell}$ scale. Its expected count is
+$n^{1-(a+\delta)^2+o(1)}$ or larger, uniformly in $b$.
+On the event that at least half of this expectation occurs,
+those points contribute at least
+$n^{1-(a+\delta)^2+2b(a-\delta)+o(1)}$. This exponent
+differs from $f(b)$ by $O((1+B_0)\delta)$. The claimed
+tail follows by the binomial Chernoff bound. For $b\le1$
+the expected sum is at most $n^{1+b^2}$, and Markov gives
+the upper bound.
+\end{proof}
+
+\section{An individual prediction}
+
+For an independent context of $n-O(1)$ tokens, fix a query
+$x$ and write $Ax=t u$, where $t\ge0$, $\norm{u}=1$, and
+$b=t/\sqrt{2\ell}$. At $t=0$ choose any unit $u$.
+Let $\widehat F$ be the prediction from this independent
+context. Its centered numerator is the sum of independent
+vectors
+\[
+ B_j=e^{t u^\top X_j} V(X_j-tu),\qquad \E B_j=0.
+\]
+Denote the conditional error exponents by
+\[
+\begin{split}
+r_1(b)&=\begin{cases}
+ \tfrac12-b^2&0\le b\le \tfrac12,\\
+ (1-b)^2&\tfrac12\le b\le1,\\
+ 0& b\ge1,
+\end{cases}\\[1ex]
+r_2(b)&=\begin{cases}
+ 1-2b^2&0\le b\le1/\sqrt3,\\
+ \dfrac{(1-b^2)^2}{4b^2}&1/\sqrt3\le b\le1,\\
+ 0&b\ge1 .
+\end{cases}
+\end{split}
+\]
+For each $p=1,2$, each fixed $B_0$, and every $\eta>0$,
+uniformly for $0\le b\le B_0$,
+\begin{equation}\label{eq:conditional}
+ \E\big[\norm{\widehat F-F(x)}^p\mid x\big]
+                         \le n^{-r_p(b)+\eta}
+ \quad\text{for all sufficiently large } n .
+\end{equation}
+
+Here are details of the truncations used in this bound.
+Independently of the weights, the error is at most
+$\norm{V}_{\mathrm{op}}(\max_j\norm{X_j}+t)$.
+The denominator event in Lemma~\ref{lem:den} thus has negligible
+contribution to either error moment by Cauchy--Schwarz and
+Gaussian maximum moment bounds. Its complement contributes the
+factor $n^{-p f(b)+p\delta}$, where the slack $\delta>0$ can be
+chosen arbitrarily small. For any fixed bounded $b,c$ the Gaussian tilt
+identity yields, with $S=u^\top X$,
+\begin{align}
+ \E[\norm{B_j}^2;\ S\le c\sqrt{2\ell}]
+ &\le n^{4b^2-(2b-c)_+^2+o(1)},\label{eq:tilt2}\\
+ \E[\norm{B_j};\ S>c\sqrt{2\ell}]
+ &\le n^{b^2-(c-b)_+^2+o(1)}.\label{eq:tilt1}
+\end{align}
+Indeed exponential tilting by $2t$ and $t$ shifts the mean of $S$
+by $2t$ and $t$, respectively. Integrating the factors of degree
+at most two against the shifted Gaussian tails adds at most
+polynomial factors in $\ell$. Orthogonal coordinates have fixed
+Gaussian moments. For the full second moment omit the tail penalty
+in \eqref{eq:tilt2}.
+
+For $p=1,\ b\le1/2$, the zero mean gives a numerator bound
+$\sqrt{n\,\E\norm{B_j}^2}$, which after division gives
+$n^{-1/2+b^2+o(1)}$. For $1/2\le b\le1$, truncate at $c=1$
+and center the truncated summands. The centered part is still
+bounded in first moment by the square root of the summed variances.
+The residual and the centering correction are bounded by twice
+the sum of the first moments in \eqref{eq:tilt1}. Both bounds
+are $n^{2b+o(1)}$ before division, giving $n^{-(1-b)^2+o(1)}$.
+
+For $p=2,\ b\le1/\sqrt3$, the full variance gives
+$n^{1+4b^2-2(1+b^2)+o(1)}$. For $1/\sqrt3\le b\le1$ use
+$c=(1+b^2)/(2b)$. An exceedance of $c\sqrt{2\ell}$ by any
+of the scores has probability at most $n^{1-c^2+o(1)}$.
+On the event $\max_j\norm{X_j}\le M\sqrt{2\ell}$ for a large
+constant $M$, the squared error is $O(\ell)$. Its complement
+can be made negligible uniformly by Gaussian tail integration.
+On the event of no exceedance apply \eqref{eq:tilt2} to the
+truncated numerator's variance and \eqref{eq:tilt1} to its
+bias. After normalization, the exponents of these terms are
+$1-c^2$ and $-2(c-b)^2=2(1-c^2)$. For $b\ge1$ the maximum
+bound alone suffices for \eqref{eq:conditional}.
+
+\paragraph{Including the query among the keys.}
+Let $x=\sqrt{2\ell}\,z$. The new self weight is $\lambda$,
+and the error is $(1-\lambda)(\widehat F-F(x))+
+\lambda V(x-Ax)$. By Lemma~\ref{lem:den}, up to an arbitrarily
+small slack in the exponent, $\lambda\le
+\min(1,n^{2z^\top A z-f(\norm{Az})})$ on bounded sets of $z$.
+If $r=\norm{z}\le1$ and $b=\norm{Az}$, the variational formula
+gives $f(b)\ge 1-r^2+2br\ge1-r^2+2z^\top A z$. Consequently
+\[
+ \E[\lambda^p(1+\norm{x})^p]\le n^{-1+o(1)},\qquad p=1,2.
+\]
+To see this, on $r\le1$ integrate the density with exponent
+$r^2$ and the weight bound with exponent $p(1-r^2)$.
+Their sum is at least one. On $r>1$ use $\lambda\le1$ and the
+Gaussian tail. Denominator failures on bounded sets are negligible.
+
+\paragraph{Integration over queries.}
+Integrating \eqref{eq:conditional} gives exponents
+$\inf_{z\in\R^d}\{\norm{z}^2+r_p(\norm{Az})\}$, with the
+same bounds for self-attention by the preceding paragraph.
+For the upper bound on the error, integrate first on a fixed
+large ball using the scaled Gaussian density. The contribution
+outside decays faster, by the maximum error bound.
+For $H>0$ this infimum equals
+$\inf_{b\ge0}\{b^2/H^2+r_p(b)\}$ since equality in
+$\norm{Az}\le H\norm{z}$ is attained along a right singular
+direction. For $H=0$ it is $r_p(0)$.
+For $p=1$ the branch $b\le1/2$ is minimized at $0$ if $H\le1$
+and at $1/2$ otherwise. On $[1/2,1]$ the unconstrained
+minimizer is $H^2/(1+H^2)$. This gives $\beta(H)$.
+For $p=2$ write $v=b^2$. On $[0,1/3]$ the objective is
+$1+(H^{-2}-2)v$. On $[1/3,1]$ it is
+\[
+ \frac1{4v}-\frac12+\left(\frac14+H^{-2}\right)v .
+\]
+Its unconstrained minimizer $v_*=H/\sqrt{H^2+4}$ belongs
+to this branch precisely when $H\ge1/\sqrt2$. The resulting
+infimum is $\gamma_1(H)$. In both computations $b\ge1$ cannot
+improve the infimum because its minimum is the objective at $b=1$.
+
+\paragraph{Matching lower bound for squared error.}
+At any fixed query $x$, the ordinary multivariate central
+limit theorem for the centered numerator, followed by the
+law of large numbers for the denominator, gives a nonzero
+limiting covariance for the $\sqrt n$-scaled error whenever
+$V\ne0$. The fixed-query self contribution vanishes on this
+scale in probability. Lower semicontinuity of the second
+moment and Fatou's lemma give a global lower bound
+$\Omega(n^{-1})$.
+
+For $H>1/\sqrt2$, take $z_*$ in a leading right singular
+direction with $\norm{Az_*}^2=v_*$. Its norm is less than one.
+Restrict $z$ to a small fixed neighborhood of $z_*$.
+In this neighborhood $1/\sqrt3<b<1$, $c(b)>1$, and the self
+score exponent $2z^\top A z$ is strictly below $f(b)$.
+Fix a small $\delta>0$. With conditional probability
+$n^{1-(c(b)+2\delta)^2+o(1)}$ or larger, exactly one of the
+independent keys has $S/\sqrt{2\ell}\in[c(b)+\delta,c(b)+2\delta]$,
+the other projections are bounded in absolute value by
+$(c(b)+\delta)\sqrt{2\ell}$ and their partition sum is at most
+$n^{f(b)+b\delta}$. For a specified outlier these conditions
+on the other keys have probability $1-o(1)$ by
+Lemma~\ref{lem:den} and a Gaussian union bound. The choices of
+outlier index are disjoint. Since $2bc(b)=f(b)$, the outlier exceeds
+the exponent of the other keys' sum by at least
+$2b\delta-b\delta=b\delta>0$. The self exponent stays strictly
+below $f(b)$ throughout a sufficiently small closed neighborhood.
+Thus the outlier weight tends to one uniformly there.
+
+Use any nonzero row $v^\top$ of $V$. Given all projections,
+the orthogonal parts of the independent keys remain Gaussian.
+If $|v^\top u|\le\norm{v}/2$, the variance of this output
+coordinate is bounded below by a positive constant on the
+outlier event. If $|v^\top u|>\norm{v}/2$, the conditional
+mean differs from the population coordinate by order
+$\sqrt{\ell}$: the outlier projection is above the target
+$b\sqrt{2\ell}$ by at least $(c(b)-b)\sqrt{2\ell}$, where
+$c(b)-b=(1-b^2)/(2b)$ is uniformly positive on this fixed
+neighborhood, and has weight $1-o(1)$. The remaining
+projected values and the self term can contribute only
+$o(\sqrt{\ell})$ to the difference. In either case the
+conditional squared error is bounded below by a positive
+constant on the event. Integrating over the query
+neighborhood, then shrinking it and letting $\delta\downarrow0$,
+gives the lower exponent
+$\norm{z_*}^2+c(\norm{Az_*})^2-1=\gamma_1(H)$.
+This proves the individual-token theorem.
+
+\paragraph{The leading constant and the critical logarithm.}
+We prove Theorem~\ref{thm:critical}. First, for any $b_0<1$
+and uniformly in $b=\norm{Ax}/\sqrt{2\ell}\le b_0$, the
+independent-context denominator $D$ satisfies
+\[
+ \Pp\{D<\tfrac12 m_n e^{t^2/2}\}\le e^{-n^c},
+ \qquad m_n=n-O(1),
+\]
+for some $c>0$. To verify this, truncate the weights at
+$S\le (b+\delta)\sqrt{2\ell}$ with a fixed sufficiently small
+$\delta>0$. The retained mean is $(1-o(1))e^{t^2/2}$ by
+exponential tilting. Each retained weight is at most
+$n^{2b(b+\delta)}$. A multiplicative lower-tail Chernoff
+bound after scaling the weights into $[0,1]$ now has an
+exponent at least a constant times
+$n^{1-b^2-2b\delta}$, which is a positive power of $n$
+uniformly for $b\le b_0$.
+On the good denominator event use the full second moment
+of the centered numerator. The fixed-query conditional
+risk is bounded by
+\begin{equation}\label{eq:relative-variance}
+ \frac{C}{n} e^{t^2}\big(\norm{V}_{\mathrm F}^2+\norm{Vtu}^2\big)
+ +e^{-n^{c' }}
+\end{equation}
+uniformly on this range. For the bad event use the
+Gaussian maximum bound as above.
+
+For $H<1/\sqrt2$ choose $H<b_0<1$. The query tail
+$b>b_0$ contributes $n^{-b_0^2/H^2+o(1)}=o(1/n)$
+for $H>0$. At $H=0$ attention is uniform. For fixed $x$,
+the normalized denominator tends in probability to one,
+and the squared norm of the centered numerator divided
+by $n$ is uniformly integrable by its bounded fourth
+moment on this scale. Together with the denominator lower
+tail, this gives the conditional limit $n R_n(x)\to
+e^{t^2}(\norm{V}_{\mathrm F}^2+\norm{Vtu}^2)$. The limit
+also follows directly by applying the Gaussian tilt with
+parameter $2tu$ to the variance of a centered summand.
+The right-hand side is integrable since $H^2<1/2$.
+Equation~\eqref{eq:relative-variance} and dominated
+convergence give the asserted constant.
+
+At $H=1/\sqrt2$, the Gaussian density multiplied by
+$e^{\norm{Ax}^2}$ is proportional to
+$e^{-x^\top(I/2-A^\top A)x}$. It is constant along $E$
+and decays as a nondegenerate Gaussian on $E^\perp$.
+Choose $b_0>H$. On $\norm{Ax}\le b_0\sqrt{2\ell}$ the
+radius in $E$ is $O(\sqrt{\ell})$. The integral of the
+factor in parentheses in \eqref{eq:relative-variance}
+is $O(\ell^{m/2+e})$. For a matching lower bound it is
+enough to consider $b\le1/4$. Write $U=\sum_{j=1}^{m_n}B_j$.
+The second moment is $m_n e^{2t^2}
+(\norm{V}_{\mathrm F}^2+\norm{Vtu}^2)$.
+Independence and a tilt at $4tu$ give
+\[
+ \frac{\E\norm{U}^4}{(\E\norm{U}^2)^2}
+ \le C(1+n^{-1}e^{4t^2})=O(1).
+\]
+Indeed the fourth moment of the sum is bounded by a constant
+times the sum of fourth moments and the square of the sum of
+second moments. The tilted single-summand fourth moment is at
+most $C e^{8t^2}(\norm{V}_{\mathrm F}^2+\norm{Vtu}^2)^2$.
+By Chebyshev the event $D>2m_n e^{t^2/2}$ has probability
+$O(n^{-1}e^{t^2})=o(1)$, and Cauchy--Schwarz shows
+it contains only an $o(1)$ fraction of the numerator
+second moment. Thus the conditional risk is bounded below by
+a constant times the first term of \eqref{eq:relative-variance}.
+Integrate over $\norm{x_E}\le c_0\sqrt{\ell}$ and
+$\norm{x_{E^\perp}}\le1$, for small fixed $c_0>0$. This
+region satisfies $b\le1/4$ for sufficiently large $n$.
+The constant term in parentheses supplies $\ell^{m/2}$.
+When $VA|_E\ne0$, the squared linear term supplies
+$\ell^{m/2+1}$ by symmetry of the integration over $E$.
+
+For $H\le1/\sqrt2$, adding the self key changes the
+output by $o(n^{-1/2})$ in quadratic mean. In fact,
+when $r=\norm{z}\le1$ one has $b\le H r<1$ and the
+bound on its score improves to
+$f(b)-2z^\top Az\ge1-r^2+(1-H)^2 r^2$.
+Then $r^2+2(f(b)-2z^\top Az)_+$ is uniformly greater
+than one on $r\le1$. The same strict bound persists
+on $1\le r\le1+\delta$ for some fixed small $\delta>0$.
+Above $1+\delta$ the query density alone contributes an
+exponent greater than one. Lemma~\ref{lem:den} and the
+Gaussian maximum bound therefore show that the expected
+squared change is $o(1/n)$. The triangle inequality in
+$L^2$ transfers both results to self-attention.
+For the causal average the sum of $(\log i)^a/i$ up to
+$n$ has order $(\log n)^{a+1}$ for $a\ge0$, giving the
+claimed logarithms.
+
+\section{Pooled statistics and typical errors}
+\label{sec:typical}
+
+The difference in Theorem~\ref{thm:lipschitz} is bounded by the
+mean of $\norm{F_n(X_i)-F(X_i)}$ plus the absolute centered
+sample average of $h(F(X_i))$. The expectation of the
+first is bounded by exchangeability and \eqref{eq:conditional}.
+The expectation of the second is at most
+$n^{-1/2}\sqrt{\operatorname{Var}(h(F(X)))}$, uniformly
+in $1$-Lipschitz $h$ since one can subtract $h(0)$. This
+proves the stated upper bound.
+
+For matching examples and typical errors use the independent
+value coordinate in Theorem~\ref{thm:marked}. Write $w_{ij}$
+for the attention matrix, $\rho_i=\sum_j w_{ij}^2$
+and $p_j=n^{-1}\sum_i w_{ij}$. Conditional on the $G_i$,
+$Y_i=\sum_j w_{ij}Z_j$ is centered Gaussian with variance
+$\rho_i$ and $\overline Y$ has variance $\sum_j p_j^2$.
+Set $x_i=G_i/\sqrt{2\ell}$ and $b_i=\norm{Ax_i}$.
+Lemma~\ref{lem:laplace} applied to the partitions at inverse
+temperatures $1$ and $2$ gives
+\[
+ \rho_i=n^{f(2b_i)-2f(b_i)+o_{\mathbb P}(1)}
+\]
+uniformly in $i$. Indeed the same lemma controls all query
+vectors in a fixed ball on the scaled coordinates.
+One more application of the lemma yields, for $a=1,1/2$,
+\begin{equation}\label{eq:empirical}
+ \frac1n\sum_i \rho_i^a
+ =
+ n^{-\min_{0\le b\le H}\{b^2/H^2+a(2 f(b)-f(2b))\}
+       +o_{\mathbb P}(1)} .
+\end{equation}
+Use the single value $b=0$ at $H=0$. The expression
+$2 f(b)-f(2b)$ equals $1-2b^2$ for $b\le1/2$,
+$2(1-b)^2$ for $1/2\le b\le1$, and zero beyond one.
+For $a=1$ the minimum is $\min\{1,2/(1+2H^2)\}$.
+For $a=1/2$ it is $\beta(H)$. In their respective
+nonconstant regimes the two minimizers are
+$b=2H^2/(1+2H^2)$ and $b=H^2/(1+H^2)$, both at most $H$.
+
+The random value coordinate preserves these exponents.
+For $Q_n$, its conditional distribution is
+$\sum_j\lambda_j Z_j^2$ with $\lambda_j\ge0$ and
+$\sum_j\lambda_j=n^{-1}\sum_i\rho_i$. Markov controls the
+upper multiplier. After dividing by the trace, the probability
+of a lower multiplier $\epsilon$ is at most
+$e(1+2/\epsilon)^{-1/2}$, by the Laplace transform of
+independent squared normals and
+$\prod_j(1+2\lambda_j/(\epsilon\sum_j\lambda_j))\ge1+2/\epsilon$.
+Similarly let $M_n=n^{-1}\sum_i |Y_i|$, which is precisely
+$L_n(|\cdot|)$ in this model. Normalize the sum by
+$n^{-1}\sum_i\sqrt{\rho_i}$. It is a weighted mean of
+absolute standard normals, with possible dependence. If it
+is at most $\epsilon$, the total weight of coordinates whose
+absolute value is at most $\sqrt{\epsilon}$ is at least
+$1-\sqrt{\epsilon}$. The expected total weight of those
+coordinates is $O(\sqrt{\epsilon})$, uniformly in the weights
+and covariance. Markov therefore bounds the lower
+multiplier probability by $O(\sqrt\epsilon)$; its upper
+multiplier is also controlled by Markov. This proves the
+claimed typical exponents. The expected lower bound for
+$M_n$ follows directly from the typical lower bound and its
+expected upper bound was proved above. Already $d=1$ in
+the score coordinates attains the result, giving a
+two-coordinate head.
+
+To evaluate the typical pooled mean, apply Lemma~\ref{lem:laplace}
+to the queries appearing in each column. For $\norm{z}\le1$,
+the exponent of $p_j$ evaluated at $x_j=z$ is
+\[
+ \kappa(z)=\min_{\norm{x}\le1}
+ \{\norm{x}^2+ f(\norm{Ax})-2 z^\top A x\}.
+\]
+The quadratic minimizer for the branch $\norm{Ax}\le1$ is
+$x_*=(I+A^\top A)^{-1}A^\top z$, with norm at most $1/2$
+and $\norm{Ax_*}\le H^2/(1+H^2)<1$. On the other
+branch the objective is nondecreasing along every ray,
+since $z^\top Ax\le\norm{Ax}$. Thus
+\[
+ \kappa(z)=1-z^\top A(I+A^\top A)^{-1}A^\top z .
+\]
+The variational expression is continuous on bounded sets,
+so this formula controls sample points within $o_{\mathbb P}(1)$
+of the unit ball as well. The maximum eigenvalue of the displayed
+matrix is $H^2/(1+H^2)$. A final application of
+Lemma~\ref{lem:laplace} gives
+$\sum_j p_j^2=n^{-\min\{1,2/(1+H^2)\}+o_{\mathbb P}(1)}$.
+Conditional on the score coordinates $P_n$ is this variance
+times a chi-square variable with one degree of freedom.
+Its polynomial-scale upper and lower tails preserve the exponent.
+
+\section{Expected squared error of the pooled mean}
+\label{sec:expected-pool}
+
+For independent value coordinates, exchangeability gives
+\[
+ \E P_n=\E\sum_j p_j^2=\frac1n\sum_{i,k}\E[w_{i1}w_{k1}] .
+\]
+The total contribution
+from $i=k\ne1$ is at most $n^{-1-\gamma_1(H)+o(1)}$, since
+$\E\sum_jw_{2j}^2=\E Q_n$ and the nonspecial columns are
+exchangeable. In the terms with one of $i,k$ equal to $1$,
+Cauchy--Schwarz and the self-weight bound give
+$n^{-1-\gamma_1(H)/2+o(1)}$. The term with $i=k=1$ is
+$n^{-2+o(1)}$. It remains to estimate $n\E[w_{21}w_{31}]$.
+For $H=0$ the weights are uniform and $\E P_n=1/n$.
+
+Condition on the three scaled vectors $(z,x,y)=(x_1,x_2,x_3)$.
+Dropping these keys from the denominator and applying
+Lemma~\ref{lem:den}, on bounded sets we have the upper estimate
+\[
+ w_{21}\le n^{-(f(\norm{Ax})-2 z^\top Ax)_++\eta}
+\]
+outside an event of negligible conditional probability, and
+the analogous bound for $w_{31}$. On the complement of a
+large bounded set the Gaussian tail alone suffices. Therefore
+an exponent lower bound for $n\E[w_{21}w_{31}]$ is
+\[
+ \inf_{z,x,y}\left\{\norm{z}^2+\norm{x}^2+\norm{y}^2-1+
+ (f(\norm{Ax})-2z^\top Ax)_++
+ (f(\norm{Ay})-2z^\top Ay)_+\right\}.
+\]
+Putting $s=\norm{z}$ reduces this to
+\[
+ \inf_{s\ge0}\{s^2-1+2g(s)\},\qquad
+ g(s)=\min_{b\ge0}\{b^2/H^2+(f(b)-2sb)_+\}.
+\]
+The reduction is exact by taking $z$ along a leading left
+singular vector and both queries along its right singular vector.
+Let $\alpha=H^2/(1+H^2)$. For $s\le1$ the optimum is
+$b=\alpha s$. For $s>1$ the penalty vanishes at and above
+$b_0=s-\sqrt{s^2-1}$, and the minimizing $b$ is
+$\min(\alpha s,b_0)$. This follows by minimizing
+$1+(1+H^{-2})b^2-2sb$ below $b_0$, then minimizing $b^2/H^2$
+above it. At $s\le1$ the region $b\ge1$ cannot improve the
+optimum because the objective there is nondecreasing.
+The switch is $s_0=1/\sqrt{\alpha(2-\alpha)}$. For
+$s\le s_0$ the outer objective is $1+(1-2\alpha)s^2$.
+For $s\ge s_0$ set $v=b_0^2$, so the objective is
+\[
+ \frac1{4v}-\frac12+\left(\frac14+\frac{2}{H^2}\right)v,
+ \qquad 0<v\le\frac{H^2}{H^2+2}.
+\]
+If $H\le1$ the global minimum is $1$. If $H>1$, the
+unconstrained minimizer $v=H/\sqrt{H^2+8}$ lies in the
+second interval, giving $\gamma_2(H)$.
+
+For a matching lower bound when $H\le1$, use
+$\sum_j p_j^2\ge1/n$. For $H>1$ take aligned $z,x,y$
+at the minimizing triple with $\norm{Ax}=\norm{Ay}=\sqrt v<1$,
+$\norm{x}=\norm{y}=\sqrt v/H<1$, and
+$2z^\top Ax=2z^\top Ay=f(\sqrt v)$. Restrict to a small
+fixed neighborhood of this triple. For each query, the
+scores from $x,y$ have exponent strictly less than the
+denominator free energy, since their norms are less than
+one. Lemma~\ref{lem:den} bounds the remaining partition sums
+from above with probability $1-o(1)$, simultaneously for
+both queries. The distinguished key $z$ thus has weight
+at least $n^{-o_\delta(1)}$ in both rows when the
+neighborhood radius is $\delta$ and the slack is chosen
+accordingly. Integrating its Gaussian probability and
+letting $\delta$ tend to zero gives the matching exponent
+for $n\E[w_{21}w_{31}]$. This completes the comparison.
+
+\section{Causal self-attention}
+
+The last token has all $n$ keys available. At position $i$,
+the expected row errors are those for a context of size $i$.
+Averaging the expectation bounds uses
+$n^{-1}\sum_{i=1}^n i^{-\gamma+o(1)}
+=n^{-\gamma+o(1)}$ for $0<\gamma\le1$ when matching
+lower bounds hold. The last half of the indices supplies the
+lower bound and the harmonic sum handles $\gamma=1$.
+The same upper bound argument applies to pooled Lipschitz
+observables with $\gamma=\beta(H)$.
+For example in the marked head at $H=0$, uniform prefix
+weights give $\E Q_n=h_n/n$ and $\E P_n=(2n-h_n)/n^2$,
+where $h_n=\sum_{i=1}^n 1/i$. For the second identity, the
+covariance of two prefix averages at positions $i,k$ is
+$1/\max(i,k)$. The two full-attention risks at $H=0$ are $1/n$.
+
+For the remaining claims use dyadic query blocks
+$I_t=\{t+1,\ldots,2t\}$ for $t=1,2,4,\ldots$ and the
+first row as a separate summand. For an incomplete final block
+one may extend the sample with fresh tokens for upper bounds,
+using only nonnegative weights, column masses or powers of
+$\rho_i$ for this comparison. The conditional Gaussian step is
+applied to the actual rows after these bounds. In a block, each denominator
+is bounded between the sum for the first $t$ keys and the sum
+for the first $2t$ keys. This applies to the numerator of
+$\rho_i$ at twice the temperature as well. With scaled tokens
+$G_j/\sqrt{2\log t}$, Lemma~\ref{lem:laplace} gives the same
+logarithmic estimate for both of these key lists uniformly over
+the block's queries. Its application to the $t$ query tokens
+then yields \eqref{eq:empirical} with $t$ replacing $n$
+for the mean over $I_t$. Replacing the number of keys $t$
+by $2t$ changes a logarithmic exponent by $o(1)$.
+For fixed tolerance these estimates hold simultaneously for
+all dyadic $t\ge n^\xi$, for each fixed $\xi>0$, by the
+polynomial failure bound in Lemma~\ref{lem:laplace}: the
+union failure is $O((\log n)n^{-\xi c})$.
+The earlier blocks contribute $O(n^\xi/n)$ to the global
+mean of $\rho_i^a$, since $\rho_i^a\le1$. Summing over the
+blocks gives the asserted upper exponents. In detail, for target
+exponent $g\le1$ and slack $\eta>0$, choose $0<\xi<\eta$.
+The early contribution is $O(n^{-g+\eta})$, and the later terms
+are bounded by $n^{-1}\sum_t t^{1-g+\eta}=O(n^{-g+2\eta})$.
+A complete dyadic block has $n/4<t\le n/2$ and supplies the lower bound
+(at an endpoint one may take $t=n/2$).
+The conditional Gaussian arguments for $Q_n$ and $M_n$
+are unchanged.
+
+For the typical pooled mean, put
+$p^{(t)}_j=t^{-1}\sum_{i\in I_t}w_{ij}$, extended by zeros to
+all positions. Use the first $t$ keys to lower-bound each
+denominator and sum the resulting bound over all $2t$ columns
+to upper-bound $\norm{p^{(t)}}^2$. For a lower bound retain
+the first $t$ columns and use the first $2t$ keys in each
+denominator. Both estimates give the exponent
+$\min\{1,2/(1+H^2)\}$ for the block squared norm by the
+same column calculation as in Section~\ref{sec:typical}. For the global
+upper bound use the triangle inequality for
+$n^{-1}\sum_t t p^{(t)}$, with the first row added separately.
+For the lower bound use nonnegativity and any full block with
+$t$ comparable to $n$. The same simultaneous event and
+early-block bound work as above.
+
+For a full block, the expected squared norm is
+\[
+ \E\norm{p^{(t)}}^2
+ =\frac1{t^2}\sum_j\sum_{i,k\in I_t}\E[w_{ij}w_{kj}] .
+\]
+There are $O(t^3)$ terms with three distinct indices. Conditional on
+their tokens, the first $t$ keys minus at most three
+distinguished keys supply the denominator lower estimate.
+A term with $j$ absent from a prefix is zero. Thus the upper
+bound calculation of Section~\ref{sec:expected-pool}, with $t$ as scale, applies
+uniformly to these terms. For the diagonal terms $i=k\ne j$,
+an off-diagonal weight in a row of length $i$ has second
+moment at most $t^{-1-\gamma_1(H)+o(1)}$ by exchangeability
+of the past keys, and there are $O(t^2)$ such terms.
+When $j$ equals exactly one of $i,k$, Cauchy--Schwarz
+and the self-weight estimate give
+$t^{-1-\gamma_1(H)/2+o(1)}$ per term, with $O(t^2)$
+terms. When all three are equal, $O(t)$ terms are
+each at most $t^{-1+o(1)}$. These contributions prove
+$\E\norm{p^{(t)}}^2\le t^{-\gamma_2(H)+o(1)}$.
+In detail the global $L^2$ norm is at most
+$n^{-1}+n^{-1}\sum_t t(\E\|p^{(t)}\|^2)^{1/2}$ by Minkowski's
+inequality in $L^2(\ell^2)$. The same geometric sum with exponent
+$\gamma_2(H)/2$ gives the global upper bound. For $H>1$, in a full block with
+$t$ comparable to $n$, take distinct queries $i,k\in I_t$
+and $j\le t$. All $\Theta(t^3)$ such terms have both weights
+present. The lower bound construction of Section~\ref{sec:expected-pool} works
+uniformly for them, since the first $2t$ keys supply the
+denominator upper estimate and contain the same three
+distinguished keys. Positivity gives the global lower
+bound. For $H\le1$ use that the pooled weights sum to one.
+This proves Theorem~\ref{thm:causal}.
+
+\input{growing-proof}
+
+\end{document}

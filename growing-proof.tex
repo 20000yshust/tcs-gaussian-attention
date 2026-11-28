@@ -1,0 +1,481 @@
+\section{Proofs for growing horizons}\label{sec:growing-proof}
+
+\subsection{A single softmax row}
+
+Write $\rho(w)=\sum_j w_j^2$. First consider $m$ independent standard
+normal projections $S_j$ and $w_j(t)\propto e^{tS_j}$, with $t\ge0$.
+Two estimates will also be used for rows of self-attention.
+
+\paragraph{Removing distinguished keys.}
+When studying one or two rows, remove their query tokens from both key
+lists before conditioning on them. For a list originally of length $m$,
+the expected total mass of the removed keys is $O(m^{-\kappa})$ for some
+$\kappa>0$ in fixed dimension, uniformly in the strength.
+Indeed, except on an event of probability $m^{-1/4+o(1)}$, the norms of
+the at most two distinguished vectors are at most $a_m/2$. Conditional
+on their vectors, every other projection along the given unit score
+direction is standard normal. The number exceeding $a_m/2$ has mean
+$m^{3/4+o(1)}$, and a binomial lower-tail bound puts it above $m^{2/3}$
+except with superpolynomially small probability. Each removed key then
+has weight at most $m^{-2/3}$. At zero score strength the weights
+are uniform. Removing and renormalizing changes the weight vector by
+twice the removed mass in $\ell^1$, with zeros inserted on the removed
+indices. This controls row overlaps, $\rho$, $\sqrt{\rho}$ and mass on
+any subset with a fixed Lipschitz constant. The estimate is unconditional,
+so it also bounds the expected change multiplied by any query indicator.
+
+\paragraph{Diffuse and concentrated rows.}
+For every fixed $\delta>0$, if $0\le t/a_m\le1-\delta$, then
+\begin{equation}\label{eq:diffuse}
+      \E \sqrt{\rho(w(t))}\le m^{-\kappa_\delta}
+\end{equation}
+for some $\kappa_\delta>0$. In fact, the maximum projection is at most
+$(1+\eta)a_m$ with polynomially small failure probability. By
+Lemma~\ref{lem:den} the denominator is at least
+$m^{1+b^2-\eta}$, $b=t/a_m$. Thus the maximum weight is at most
+$m^{-(1-b)^2+(2b+1)\eta}$. Choose $\eta$ small and use
+$\rho\le\max_j w_j\le1$.
+
+For the converse estimate put $z_n=\Phi^{-1}(1-1/n)$, where $\Phi$ is
+the standard normal CDF and $\phi$ its density. For fixed $\delta,\epsilon>0$
+there are constants $K,D<\infty$ such that for all large $n$ and
+$n/3\le m\le n$, uniformly for $t\ge(1+\delta)a_n$, with probability at
+least $1-\epsilon$ the keys with projections above $z_n-K/z_n$ have total
+weight at least $1/2$ and there are at most $D$ such keys. In particular,
+$\rho\ge1/(4D)$ on this event.
+
+To prove this statement, Mills' ratio gives $z_n/a_n\to1$ and
+$n\phi(z_n)/z_n\to1$.
+Choose $L>0$ so that $\max_{j\le m}S_j\ge v=z_n-L/z_n$ except
+with probability $\epsilon/3$. This uses
+$n\overline\Phi(z_n-L/z_n)\to e^L$. Put $u=z_n-K/z_n<v$ and
+$t_0=(1+\delta)a_n$. On this maximum event the fraction of weight
+below $u$ is bounded by $\sum_{S_j<u}e^{t_0(S_j-v)}$, simultaneously for
+all $t\ge t_0$. The unconditional expectation of this sum is at most
+\[
+ \frac{n\phi(u)}{t_0-u}\, e^{-t_0(v-u)}
+ \le C_{\delta,L}\,e^{-\delta K/2}
+\]
+for fixed $K>L$ and all sufficiently large $n$. The first inequality
+integrates the shifted Gaussian on $(-\infty,u]$.
+Choose $K$, then apply Markov's inequality to this sum and to the
+number above $u$, whose expectation is at most $2e^K$ for large $n$.
+This proves both claims. The estimate for the high-projection mass can
+equally give $1-\epsilon$ mass by increasing $K$.
+
+\paragraph{Exact limiting row risk.}
+For independent keys, Gaussian integration by parts gives
+\begin{equation}\label{eq:stein-growing}
+ \E\sum_j w_j(t)S_j
+   =\sum_j\E\,\partial_{S_j}w_j(t)=t(1-\E\rho(w(t))).
+\end{equation}
+If $t/a_m\to b\in(0,\infty)$, the left side divided by $a_m$ tends to
+$\min(b,1)$. To see this, the convex functions
+$a_m^{-2}\log(m^{-1}\sum_j e^{a_m y S_j})$ converge in probability on
+compact sets to $(f(|y|)-1)/2$ by Lemma~\ref{lem:laplace}. Bounding each
+derivative by its two secants, then shrinking the secant length, gives
+convergence of the derivative at $y=t/a_m$, including $b=1$.
+Gaussian maximum bounds give uniform integrability. For $t/a_m\to0$
+use \eqref{eq:diffuse}, and for $t/a_m\to\infty$ use
+$\E\max |S_j|=O(a_m)$ in \eqref{eq:stein-growing}. Conditioning on
+$G_i$ now gives the stated $q_c(B)$ by dominated convergence and the
+removal estimate. For prefixes $i/n\to s>0$, $a_i/a_n\to1$. These
+limits are uniform on $i\ge\epsilon n$ by the subsequence criterion,
+and the first $\epsilon n$ rows have average contribution at most
+$\epsilon$. This proves the expectation limit in Theorem~\ref{thm:growing}.
+
+\subsection{The upper bound from the angle between queries}\label{sec:angle}
+
+Conditional on the score tokens, set $p_j=n^{-1}\sum_i w_{ij}$.
+In particular $\E_Z P_n=\|p\|^2$ and
+$\|p\|^2=n^{-2}\sum_{i,k}\langle w_i,w_k\rangle$.
+For distinct queries remove the two distinguished indices. For the
+resulting directions $u,v$, let $s=|u^\top v|$. Write $m_i\le m_k$ for
+the two remaining list sizes after reordering the rows. For a common
+key $j$ its two weights are functions $g,h$ of independent-across-key
+Gaussian projection arrays with coordinate correlation $u^\top v$.
+One function ignores coordinates outside its prefix. The Gaussian
+hypercontractive inequality gives
+\begin{equation}\label{eq:angular-hyper}
+ \E[g(X)h(Y)]\le\|g\|_{1+s}\|h\|_{1+s}
+     \le(m_i m_k)^{-1/(1+s)} .
+\end{equation}
+For the first inequality reflect the second array when the correlation is
+negative and apply H\"older and the Gaussian noise-operator inequality
+$\|T_s h\|_{(1+s)/s}\le\|h\|_{1+s}$ \cite{hyper}. Independence and
+Cauchy--Schwarz give the endpoints $s=0,1$. The second inequality uses
+$0\le g,h\le1$ and exchangeability within each reduced list, conditional
+on the queries. Summing over common keys bounds the expected overlap by
+$m_i^{-(1-s)/(1+s)}$. This works for hardmax indicators as well.
+
+In its $r$-dimensional image, $BG$ is a nonsingular Gaussian with largest
+covariance eigenvalue one. The measure of the direction $BG/\|BG\|$,
+restricted to radii at least $R$, has density relative to uniform
+surface probability bounded by
+\begin{equation}\label{eq:angular-tail}
+ C_B(1+R)^r e^{-R^2/2}.
+\end{equation}
+Indeed integration of the Gaussian density in polar coordinates bounds
+the radial integral by $C_B\int_R^\infty z^{r-1}e^{-z^2/2}\,dz$.
+For $r=1$ use uniform probability on the two directions.
+For two uniform directions and $m\ge2$,
+\[
+ \iint m^{-(1-|u^\top v|)/(1+|u^\top v|)}\,d\sigma(u)d\sigma(v)
+          \le C_r(1+\log m)^{-(r-1)/2}.
+\]
+For $r\ge2$, if $\theta\in[0,\pi/2]$ is the smaller angle to $u$ or
+$-u$, the exponent ratio is $\tan^2(\theta/2)\ge\theta^2/4$,
+and the angle density is bounded by $C_r\theta^{r-2}$. For $r=1$ the
+bound is one. Taking $R=0$ gives $\E\|p\|^2=O(a_n^{-(r-1)})$ for
+every strength. Here diagonals cost $1/n$, the first $\sqrt n$
+rows of a causal mask cost $O(n^{-1/2})$, and the removal error is polynomially
+small on the remaining pairs.
+
+Suppose now $T_n\to\infty$ and $H_n\to\infty$. Take
+$R=(1-\delta)a_n/H_n$ with $0<\delta<1/4$. Discard rows before
+$n^{1-\xi}$ at cost $O(n^{-\xi})$, choosing fixed $\xi>0$ so small that
+$a_n(1-\delta)/a_{m_i}\le1-\delta/2$ on the remaining rows for large $n$.
+If either query radius is below $R$, Cauchy--Schwarz for the two row
+vectors and \eqref{eq:diffuse} give a polynomially small contribution
+after removal. If both radii exceed $R$, the two query vectors are
+independent. Applying \eqref{eq:angular-tail} twice and integrating
+\eqref{eq:angular-hyper} gives
+\begin{equation}\label{eq:meso-upper}
+ \E\|p\|^2\le O(n^{-\kappa})+
+ C_{B,\delta} a_n^{-(r-1)}
+     \exp[-2(1-\delta)^2T_n+O_r(\log(1+T_n))] .
+\end{equation}
+Here and below $\kappa>0$ may change with fixed tolerances. For a
+single row the same split and \eqref{eq:diffuse} bound the expectations
+of $n^{-1}\sum_i\rho_i^a$, $a=1/2,1$, by
+$O(n^{-\kappa})+\exp[-(1-\delta)^2T_n+O_r(\log(1+T_n))]$.
+Since $T_n=o(\log n)$, polynomial remainders are negligible even after
+multiplication by $a_n^{r-1}$. These give the required upper bounds in
+expectation. Markov's inequality transfers them to probability on the
+$T_n$ scale.
+
+\subsection{The matching lower bound from the number of extreme keys}
+
+Take late queries $i\ge n/2$ with $H_n\|BG_i\|\ge(1+\delta)a_n$ and
+write $p_*=\Pr\{H_n\|BG\|\ge(1+\delta)a_n\}$.
+Below the freezing scale,
+\[
+ \log p_* = -(1+\delta)^2T_n+O_B(\log(1+T_n)).
+\]
+The upper bound is \eqref{eq:angular-tail}. For the lower bound keep a
+single standard normal coordinate in a leading singular direction.
+When $\liminf H_n/a_n>0$, $p_*$ is bounded below by a positive constant.
+In either regime $np_*\to\infty$, so the number of these queries divided
+by $np_*$ tends to $1/2$ in probability.
+
+Project the keys onto $\operatorname{im}B$ using the orthogonal projector
+$\Pi_B$. The common set
+\[
+ \mathcal J_n=\{j:\|\Pi_B G_j\|\ge z_n-K/z_n\}
+\]
+contains every key whose projection on any query direction exceeds the
+same cutoff. Its expected cardinality is at most $C_{r,K}a_n^{r-1}$.
+Indeed the projected norm has a chi distribution with $r$ degrees of
+freedom, whose tail at $z$ is $O_r(z^{r-2}e^{-z^2/2})$ as $z\to\infty$.
+The factor $n e^{-z_n^2/2}$ is of order $z_n$.
+
+Fix an arbitrarily small failure probability. Use the concentrated-row
+estimate above with a sufficiently small $\epsilon$. On conditioning
+on any qualifying query, its reduced row has, except with probability
+$\epsilon$, at least half the weight on at most $D$ high-projection
+keys. Those keys are in $\mathcal J_n$. For the original rows the
+expected number of qualifying rows with removed mass exceeding $1/4$
+is $O(n^{1-\kappa})=o(np_*)$. Markov's inequality on both bad counts,
+and concentration of the qualifying count, show that with the prescribed
+high probability at least $c_0np_*$ original rows each put at least
+$1/4$ of their mass on at most $D$ keys in $\mathcal J_n$, for a numerical
+$c_0>0$. This argument only uses marginal failure bounds for rows.
+Also $|\mathcal J_n|\le C a_n^{r-1}$ with the prescribed probability,
+by Markov. On their intersection,
+\begin{equation}\label{eq:shell-lower}
+ \frac1n\sum_i\rho_i^a\ge c\,p_*\quad(a=1/2,1),\qquad
+ \|p\|^2\ge\frac{(\sum_{j\in\mathcal J_n}p_j)^2}{|\mathcal J_n|}
+              \ge c\,a_n^{-(r-1)}p_*^2 .
+\end{equation}
+The constants may depend on the failure probability and $\delta$.
+Taking it fixed below $1/2$ also gives expectation lower bounds. Sending
+$\delta\downarrow0$ after $n\to\infty$ matches \eqref{eq:meso-upper},
+even when $T_n$ increases more slowly than $\log\log n$.
+
+Finally, $\E_Z M_n=\sqrt{2/\pi}\,n^{-1}\sum_i\sqrt{\rho_i}$ and
+$\E_Z Q_n=n^{-1}\sum_i\rho_i$, and $P_n$ conditionally has the law
+$\|p\|^2\chi^2_1$. For $M_n,Q_n$ the conditional upper and small-ball
+bounds in Section~\ref{sec:typical} make their ratios to these
+conditional means and the reciprocal ratios tight, uniformly in the
+weight matrix. This proves the order estimates in Theorem~\ref{thm:growing}.
+
+\paragraph{Concentration of the tokenwise risk for $r\ge2$.}
+Write $D_n=n^{-1}\sum_i\rho_i$. Conditional Gaussian moments give
+\[
+ \operatorname{Var}_Z(Q_n)=\frac{2}{n^2}\sum_{i,k}
+          \langle w_i,w_k\rangle^2\le 2\|p\|^2 .
+\]
+Its expectation vanishes by the angular upper bound. To show
+$D_n\to q_c(B)$ in $L^2$, it suffices to consider two distinct rows with
+indices asymptotic to positive fractions of $n$, remove their query keys,
+and show that their expected product of $\rho$'s tends to $q_c(B)^2$.
+The diagonal and early pairs cost $O(1/n+\epsilon)$ after truncation
+at $\epsilon n$. For $c=0,\infty$ the conclusion also follows directly
+from $0\le D_n\le1$ and the first moment.
+
+For finite $c>0$ condition on the two queries. Their directions have
+inner product $\xi<1$ almost surely because $r\ge2$.
+The marginal row expectations have the pointwise limits proved above.
+If either limiting row temperature $c\|BG_i\|$ is at most one, its
+expectation tends to zero. Otherwise truncate each projection list from
+below at $u=z_n-K/z_n$, replacing subthreshold projections by a null symbol.
+Renormalize the retained weights, assigning overlap zero to an empty
+list. For arbitrarily small expected error in either $\rho$, one can
+choose a fixed sufficiently large $K$ by the high-projection mass
+estimate. For any positive limiting prefix fraction the same proof
+works with $m/n$ bounded below by that fraction.
+
+For a shared key write $p=\Pr(S>u)=O_K(1/n)$ and
+$p_{12}=\Pr(S>u,S'>u)$. If $\xi>-1$ then
+$p_{12}\le\Pr(S+S'>2u)\le n^{-2/(1+\xi)+o(1)}$; at $\xi=-1$ it is
+zero. The total variation distance of the joint truncated pair from the
+product of its marginals is $O(p_{12}+p^2)$. On the region where both
+exceed it is bounded by the sum of these two masses. On each region
+where just one exceeds, its measure is the corresponding marginal tail
+measure minus a projection of the double-exceedance measure, giving the
+same bound. The remaining atom is controlled as well. Independence
+across keys bounds the total variation distance of the two entire lists
+from independent lists by $O(n(p_{12}+p^2))=o(1)$. Thus their bounded
+truncated overlaps factor in expectation. Letting the truncation error
+vanish and integrating over the two independent queries gives $q_c^2$.
+This proves the $L^2$ assertion.
+For the opposite conclusion in rank one, Jensen's inequality on the
+$n^2$ row pairs gives $\operatorname{Var}_Z(Q_n)\ge2\|p\|^4$.
+Total variance and Jensen's inequality again give
+$\operatorname{Var}(Q_n)\ge2(\E P_n)^2$. The shell lower bound
+therefore prevents concentration throughout $\liminf H_n/a_n>0$.
+
+\subsection{The output along score directions}
+
+For $m$ Gaussian keys set
+\[
+ \Lambda_m(y)=a_m^{-2}\log\!\left(m^{-1}\sum_{j\le m}
+                          e^{a_m y^\top X_j}\right).
+\]
+Lemma~\ref{lem:laplace} gives uniform convergence in probability on
+every compact set to $\Lambda(y)=(f(\|y\|)-1)/2$.
+Its gradient is $\pi(y)$, including at $\|y\|=1$.
+The gradient of $\Lambda_m$ is the softmax-weighted key divided by $a_m$.
+To verify convergence of these gradients uniformly on a compact ball,
+bound each component from below and above by backward and forward
+differences at distance $h$ in that coordinate. On the ball enlarged
+by $h$, the error in either difference is at most
+$2\sup|\Lambda_m-\Lambda|/h$. The error of the limiting finite difference
+from its derivative is at most $h$, because $\pi$ is 1-Lipschitz.
+First fix $h$, then let $h\downarrow0$.
+
+The convergence is in fact uniform over all of $\R^d$. For each unit
+$u$, convexity along the ray gives
+$u^\top\nabla\Lambda_m(tu)\ge u^\top\nabla\Lambda_m(u)=1-o_{\mathbb P}(1)$
+for every $t\ge1$, with uniform error at $u$ by the compact result.
+The norm of the gradient is at most $K_m=\max_{j\le m}\|X_j\|/a_m$,
+where $K_m\to1$ in probability by Gaussian tails. Therefore
+$\|\nabla\Lambda_m(tu)-u\|^2\le K_m^2+1-2u^\top\nabla\Lambda_m(tu)
+=o_{\mathbb P}(1)$ as an upper bound, uniformly on those rays.
+
+For a row $i$ with $m=n$ or $m=i$ and $i/n\to s>0$, evaluate at
+$y=H_nBX_i/a_m$. Uniformity allows $X_i$ to be one of the keys.
+For $d_m=a_m/a_n$, $d_m\pi(y/d_m)$ is projection onto the ball of
+radius $d_m$, so its difference from $\pi(y)$ is at most $|1-d_m|$,
+uniformly in $y$. Since $d_m\to1$, the normalized output differs from
+$V\pi(c_nBX_i)$ by a quantity tending to zero in probability.
+The bound $\|\nabla\Lambda_m\|\le\max_{j\le m}\|X_j\|/a_m$ gives bounded
+fourth moments on such prefixes, hence convergence in squared mean.
+The first $\epsilon n$ rows contribute $O(\epsilon)$ to the expected
+normalized average error using the maximum over all $n$ keys and scale
+$a_n$. This proves the first assertion in Theorem~\ref{thm:clipping}.
+For finite $c$, $\pi$ is 1-Lipschitz so replacing $c_n$ by $c$ costs
+$o(1)$ in squared mean. Subtract the normalized population prediction, use
+Cauchy--Schwarz on the difference of squared norms and apply the
+$L^1$ law of large numbers to $\|V(\pi(cBX_i)-cBX_i)\|^2$. If $VB\ne0$,
+a set of Gaussian inputs of positive measure has both $\|cBX\|>1$
+and $VBX\ne0$. If $VB=0$ the two projected vectors are equal.
+For $c_n\to\infty$, the maximum bound gives
+$\E\,n^{-1}\sum_i\|O_i/H_n\|^2=O(c_n^{-2})$.
+Cauchy--Schwarz and the law of large numbers for
+$\|VBX_i\|^2$ give the last limit.
+
+\subsection{Rank-one causal records}
+
+Write $B=uv^\top$ for unit vectors $u,v$. The hardmax winner in a row
+is the largest $u^\top G_j$ in its visible prefix when $v^\top G_i>0$,
+and the smallest when $v^\top G_i<0$. The extrema are unique a.s.
+For the finite-strength row the conditional squared difference from its
+hardmax marked output is at most
+$2(1-\max_j w_{ij})^2\le2(1-\rho_i)$. The expectation limit
+$q_\infty=1$ and Jensen's inequality therefore give squared-mean
+equivalence of the two pooled outputs.
+
+Under full attention the fraction of positive signs tends to $1/2$.
+The two distinct extreme keys have independent standard normal marks
+conditional on the score coordinates. The conditional variance of the
+mean tends to $1/2$. For causal attention order the $n$ keys from
+highest to lowest projection and record their positions in $[0,1]$ by
+dividing the indices by $n$. For any fixed $k$, the positions of the
+top $k$ and bottom $k$ jointly converge to $2k$ independent uniforms.
+Their positions are a sample without replacement from a uniform grid.
+All their marks are independent standard normals, independent of these
+positions.
+
+Fix $\epsilon>0$. With failure probability at most
+$2(1-\epsilon)^k+o(1)$, the first $\epsilon n$ positions contain both a
+top-$k$ and a bottom-$k$ key. For all later prefixes the two extreme
+indices are then chosen from these two finite lists. Over an interval
+of positions with the same positive winner, the number of positive
+queries divided by $n$ differs from half its relative length by
+$o_{\mathbb P}(1)$; the same holds for negative winners. Indeed the
+maximum over prefixes of the absolute centered sign count divided by
+$n$ tends to zero by the maximal inequality for sums of i.i.d.\
+centered signs. This holds on random intervals as well, including when
+$u$ and $v$ are parallel. For fixed $k$ the interval lengths are almost
+surely continuous functions of the limiting distinct positions, apart
+from null boundary ties. The contribution from the first $\epsilon n$
+rows has $L^2$ norm at most $\epsilon+1/n$, since every individual
+hardmax output has second moment one.
+
+Let $k\to\infty$ at fixed $\epsilon$, then $\epsilon\downarrow0$. In the
+limiting list of positions of the largest keys, the first available key
+at time $s$ is the first listed position at most $s$. It holds this role
+on an interval of length $R_{j-1}-R_j$, where $R_1$ is the first
+uniform position, and $R_{j+1}$ is the first later position below $R_j$.
+Conditional on the past this new position is uniform on $[0,R_j]$.
+The successive ratios are independent uniforms and the intervals sum
+to one a.s. The bottom list gives an independent copy. The limiting
+output is thus half the sum of the independent Gaussian marks on both
+lists, each weighted by its interval length. The series converges in
+$L^2$, and has conditional variance $W$ as stated.
+Both finite and limiting conditional variances are bounded by one,
+so distributional convergence here gives convergence of all fixed
+moments by uniform Gaussian moment bounds.
+
+The same interval argument with squared marks gives the full hardmax
+limit $Q_n\Rightarrow (Z_+^2+Z_-^2)/2$, which is exponential with
+mean one. In the causal limit each squared mark has coefficient
+equal to half its interval length. The conditional mean of their sum
+is one and its conditional variance is $2W$. Truncation of early
+rows costs at most $\epsilon+1/n$ in $L^1$ since each mark square has
+mean one. The soft and hard averages of squares are $L^1$-equivalent
+by Cauchy--Schwarz and the preceding row coupling. Jensen's inequality
+gives $\E Q_n^k\le\E|Z|^{2k}$ for every integer $k\ge1$ for both
+types of weights, so the unconditional variance converges to
+$2\E W=1/2$ under the causal mask.
+
+Finally $S\stackrel{d}{=}(1-U)^2+U^2 S'$, with $S'$ an independent
+copy of $S$. Taking first and second moments gives $\E S=1/2$ and
+$\E S^2=7/24$. Hence $\E W=1/4$ and $\operatorname{Var}(W)=1/192>0$.
+This proves Theorem~\ref{thm:records}. As a finite-sample check, if
+$u\perp v$ the query signs are independent of the entire key list.
+For $i<k$ with $i\ge2$, two hardmax rows select the same key with
+probability $i/(2k)$. Their signs must match and the relevant extreme
+of the first $k$ keys must lie in the first $i$. If $i=1$ the
+probability is $1/k$. Summation including the diagonal gives the exact
+causal risk $1/4+3/(4n)+(h_n-1)/n^2$ and the full risk
+$1/2+1/(2n)$, where $h_n=\sum_{i=1}^n 1/i$.
+
+\subsection{When the value is the key projection}
+
+Set $M_i^+=\max_{j\le i}S_j$, $M_i^-=\max_{j\le i}(-S_j)$,
+$D_i=M_i^++M_i^-$, and $\varepsilon_i=\operatorname{sign}(v^\top X_i)$.
+The causal hardmax output is
+$(M_i^+-M_i^-+\varepsilon_iD_i)/2$. Since $D_i$ is nonnegative and
+nondecreasing, summation by parts bounds
+$|\sum_{i=1}^n\varepsilon_iD_i|$ by
+$2D_n\max_{k\le n}|\sum_{i\le k}\varepsilon_i|$.
+The two factors have fourth-moment norms $O(a_n)$ and $O(\sqrt n)$,
+by Gaussian tails and the martingale maximal inequality. Thus the
+sign term in $a_n\overline O$ vanishes in $L^2$. For full attention
+the same argument applies with every $D_i$ replaced by $D_n$.
+
+Recall $z_m=\Phi^{-1}(1-1/m)$. For either sign one has
+\[
+ \sup_{m\ge3}\E|z_m(M_m^\pm-z_m)|^4<\infty .
+\]
+For $z=z_m$ the upper scaled tail is bounded by $e^{-x}$, from
+$m\overline\Phi(z+x/z)\le e^{-x}$ for $x\ge0$. For
+$0\le x\le z^2$, shifting the Gaussian integral gives
+$m\overline\Phi(z-x/z)\ge e^{x-x^2/(2z^2)}\ge e^{x/2}$.
+The lower tail is consequently at most $\exp(-e^{x/2})$.
+For $x=z^2+zy$, $y\ge0$, it is at most $2^{-m}e^{-my^2/2}$.
+Integration proves the moment claim.
+
+For each time interval of fixed positive length $\Delta$ and fixed
+levels $x,y$, the probability of no upper exceedance at $z_n+x/z_n$
+and no lower exceedance below $-z_n-y/z_n$ tends to
+$\exp[-\Delta(e^{-x}+e^{-y})]$. This follows by raising the probability
+of neither event on one key to the number of indices in the interval.
+Disjoint intervals use independent keys. Taking a finite time partition
+gives joint finite-dimensional convergence of
+$z_n(M_{\lfloor ns\rfloor}^\pm-z_n)$ to the two independent running
+maxima $\mathcal M_\pm(s)$ of Theorem~\ref{thm:aligned}.
+
+On $[\epsilon,1]$ the scaled prefix maxima are monotone. Their integral
+lies between endpoint Riemann sums with difference at most the mesh
+times the increment over the interval, which is tight by the
+endpoint limits. This gives joint convergence of the integrals there.
+For $i\ge\sqrt n$, $z_n/z_i$ is bounded, and the fourth-moment bound
+at $i$ gives $\|z_n(M_i^+-M_i^-)\|_{L^4}=O(1)$, since the two
+centerings cancel. Positions $i<\sqrt n$ contribute
+$O(n^{-1/2}\log n)$ in $L^4$ to the normalized average by the maximum
+bound. The remaining positions before $\epsilon n$ cost $O(\epsilon)$.
+The limit processes have marginal law $\log s+\mathrm{Gumbel}$, so
+the integral of their difference on $(0,\epsilon)$ also costs
+$O(\epsilon)$ in $L^4$. This proves the full weak limits
+(using $z_n/a_n\to1$) and second-moment convergence of the midrange
+averages by uniform integrability. The omitted sign term vanishes in
+$L^2$, as shown above.
+
+For $0<s\le t$, write $q=s/t$ and let $C(q)$ denote the covariance
+of $\mathcal M_+(s)$ and $\mathcal M_+(t)$. Integrating
+the joint CDF minus the product of marginal CDFs over both thresholds
+gives the covariance (first truncate both variables, then pass to the
+limit). With $a=e^{-x}$, $b=e^{-y}$ the integrand becomes
+$e^{-sa-tb}(\exp(s\min(a,b))-1)\,da\,db/(ab)$.
+Set $a=kb$ and integrate over $b$ to obtain
+\[
+ C(q)=\int_0^1\frac{\log(1+qk)}{k}\,dk+
+ \int_0^1\log\!\left(\frac{q+y}{q+(1-q)y}\right)\frac{dy}{y},
+\]
+where $y=1/k$ on $k\ge1$. In the original $k$ integral the integrand
+is increasing in $q$, integrable at $q=1$, and vanishes as $q\downarrow0$.
+Hence $C(0)=0$. The derivative of the first term is $\log(1+q)/q$.
+The derivative of the second is the integral of
+$q^{-1}[(q+(1-q)y)^{-1}-(q+y)^{-1}]$. Summing gives
+$C'(q)=-\log q/(1-q)$ for $0<q<1$. Thus
+\[
+ \operatorname{Var}\!\left(\int_0^1\mathcal M_+(s)\,ds\right)
+ =2\int_0^1\int_0^t C(s/t)\,ds\,dt
+ =\int_0^1 C(q)\,dq=\int_0^1-\log q\,dq=1.
+\]
+At a single time $C(1)=\sum_{k\ge1}k^{-2}=\pi^2/6$. Independence of
+the two signs gives limiting variances $1/2$ and $\pi^2/12$ on the
+$a_n$ scale for causal and full masks, respectively.
+
+Finally a softmax with inverse temperature $h>0$ on at most $n$
+scalar scores has weighted-score deficit from the maximum at most
+$\log n/h$. This follows by writing the log partition as the
+weighted score times $h$ plus the entropy. The same holds at the
+minimum after reversing signs. Set $\tau=(\log n)^{-2}$,
+$T_i=|v^\top X_i|$, and $N_\tau=\#\{i:T_i\le\tau\}$. For either
+mask the scaled difference of pooled outputs is bounded in absolute
+value by
+\[
+ a_n D_n N_\tau/n+
+ \frac{a_n\log n}{H_n}\frac1n\sum_i T_i^{-1}\ind\{T_i>\tau\}.
+\]
+The binomial count satisfies $\|N_\tau/n\|_{L^4}=O(\tau)$ since
+$n\tau\to\infty$ and the half-normal density is bounded at zero.
+The first term tends to zero in $L^2$ by Cauchy--Schwarz. The second
+average has $L^2$ norm $O(1+|\log\tau|+(n\tau)^{-1/2})$ by integrating
+its first two moments and independence across $i$. The sufficient
+growth condition makes the second term vanish in $L^2$, proving the
+softmax extension.

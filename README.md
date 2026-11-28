@@ -4,7 +4,7 @@
 
 Niles Yang · Research manuscript · Revised 28 November 2026
 
-[English manuscript (PDF)](paper.pdf) · [中文逐步证明（PDF）](verification-zh.pdf) · [相关文献对照](prior-art.md)
+[English manuscript (PDF)](paper.pdf) · [arXiv source package](arxiv/gaussian-attention-v1.tar.gz) · [中文逐步证明（PDF）](verification-zh.pdf) · [相关文献对照](prior-art.md)
 
 If every query concentrates on a few keys, can averaging the outputs still remove value noise? Two queries that select the same key inherit the same noise. This paper studies how often that happens in a single attention head on a shared context of $n$ independent, fixed-dimensional Gaussian tokens. It covers full attention and causal attention, where each query sees only its own prefix.
 

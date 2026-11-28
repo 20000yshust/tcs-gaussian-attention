@@ -13,34 +13,40 @@
 \newcommand{\norm}[1]{\lVert #1\rVert}
 \newcommand{\ind}{\mathbf 1}
 \renewcommand{\labelitemi}{\(\bullet\)}
-\title{Gaussian Self-Attention at Long Contexts\\
+\title{Gaussian Self-Attention at Long Contexts:\\
        \large Sharp Rates, Score Rank, and Causal Masks}
 \author{Niles Yang}
-\date{Research manuscript, revised 28 November 2026}
+\date{28 November 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
-When a softmax row concentrates on a few keys, can averaging many such
-rows still remove value noise? We study a single head on one shared
-context of $n$ independent, fixed-dimensional Gaussian tokens. At
-fixed score norm $H$, the sharp exponent for the expected error of
-pooled Lipschitz statistics is $\min\{1/2,1/(1+H^2)\}$, addressing
-the Gaussian sharpness question of Bohbot et al.\ (ICML 2026).
-Let the score matrix be $H_nB_n$, with singular values
-$1=\sigma_{1,n}\ge\cdots\ge\sigma_{d,n}$ for $B_n$. At and above
-the scale $a_n=\sqrt{2\log n}$, the expected squared pooled mean of
-i.i.d.\ centered unit-variance values independent of the scores has order
-$\prod_{j=2}^d(1+a_n\sigma_{j,n})^{-1}$, uniformly in the spectrum
-for full and causal attention. When $H_n\to\infty$ below this scale
-with $H_n=o(a_n)$, it acquires a further factor
-$\exp[-(2+o(1))\log n/H_n^2]$. A weak second direction produces
-distinct full and causal hardmax crossover curves, with rank-one
-endpoints $1/2$ and $1/4$. On Qwen2.5-0.5B, a 2/4-bit value allocation gains 2.00
-percentage points on LAMBADA over a 2-bit/BF16 allocation. Matched controls
-show no clear advantage for pooling queries before squaring their weights.
-With eight 16,384-token prefixes on an H100, it reduces prefix KV storage by
-36.9\% and steady device memory by 7.4\% while increasing decode time per
-step by 7.5\% relative to BF16 in the same attention implementation.
+Can averaging softmax rows remove value noise when each row concentrates on
+a few keys? We study one head on a shared context of $n$ independent
+Gaussian tokens in fixed dimension. At fixed score norm $H$, the sharp
+worst-case exponent for the expected absolute error of a pooled 1-Lipschitz
+statistic is $\min\{1/2,1/(1+H^2)\}$ for full and causal attention. A
+two-coordinate head attains it for each $H$, addressing the Gaussian
+sharpness question of Bohbot et al.\ (ICML 2026).
+Let $a_n=\sqrt{2\log n}$ and write the score matrix as $H_nB_n$, where
+$B_n$ has singular values $1=\sigma_{1,n}\ge\cdots\ge\sigma_{d,n}$.
+For i.i.d.\ centered unit-variance values independent of the scores, the
+expected squared pooled mean equals the probability that two rows sampled
+uniformly with replacement independently draw the same key from their weights.
+For either mask and $H_n\ge h a_n$ with fixed $h>0$, this risk has order
+$\prod_{j=2}^d(1+a_n\sigma_{j,n})^{-1}$ uniformly in the spectrum. For
+$d\ge2$ it then vanishes exactly when $a_n\sigma_{2,n}\to\infty$.
+When $H_n\to\infty$ and $H_n=o(a_n)$, the risk acquires a further factor
+$\exp[-(2+o(1))\log n/H_n^2]$. In planar hardmax attention a weak second
+direction yields distinct full and causal crossover curves with rank-one
+endpoints $1/2$ and $1/4$.
+On Qwen2.5-0.5B, a 2/4-bit value cache gains 2.00 percentage points in
+LAMBADA accuracy over a 2-bit/BF16 allocation. With bit counts and candidate
+reconstruction errors fixed, pooling before squaring changes accuracy by
+$-0.17$ points relative to averaging squared weights (95\% paired interval
+$[-0.60,0.27]$). With eight 16,384-token prefixes on an H100, the 2/4-bit
+cache reduces prefix KV storage by 36.9\% and steady device memory by
+7.4\% while increasing decode time per step by 7.5\% relative to BF16
+in the same implementation.
 \end{abstract}
 
 \section{Model and results}
@@ -319,6 +325,14 @@ reconstruction errors of individual value vectors. Its restricted score
 controls do not implement the full codecs of these papers. Agrawal and
 Mayer~\cite{servebench} compare task quality and serving costs across KV
 compression systems.
+
+\paragraph{Code and data.}
+The Gaussian calculation scripts, data for Figure~\ref{fig:spectrum}, and a
+Chinese companion with detailed proofs are available at
+\href{https://github.com/20000yshust/tcs-gaussian-attention/tree/a0dafcfa5b65a953ea3c97d29cdc1d3f85c15c35}{\nolinkurl{github.com/20000yshust/tcs-gaussian-attention}}
+(commit \texttt{a0dafcf}).
+The \href{https://github.com/20000yshust/tcs-gaussian-attention/tree/a0dafcfa5b65a953ea3c97d29cdc1d3f85c15c35/experiments/value-cache}{value-cache supplement}
+contains the evaluation code, dataset revisions, paired outcomes, and timing samples.
 
 \begingroup
 \footnotesize

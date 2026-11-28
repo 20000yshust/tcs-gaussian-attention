@@ -1,0 +1,142 @@
+\section{A fixed-budget test on a trained value cache}\label{sec:cache}
+
+The column mass in the Gaussian pooled risk suggests a way to choose which
+values to store precisely. Consider one KV head shared by $G$ query heads.
+For $T$ calibration queries let $a_{htj}$ be the causal attention paid to prefix
+position $j$ by head $h$ at query $t$, with zero weight on unseen positions. Set
+\[
+ p_{hj}=\frac1T\sum_t a_{htj},\qquad
+ g_j=\frac1G\sum_h p_{hj}^2,\qquad
+ r_j=\frac1{GT}\sum_{h,t}a_{htj}^2,\qquad m_j=\frac1G\sum_h p_{hj}.
+\]
+If errors $e_j$ are centered and independent across positions conditional on
+the weights, with $\Delta_j=\E[\norm{e_j}^2\mid a]$, expanding the square gives
+\[
+ \frac1G\sum_h \E\!\left[\left\|\sum_j p_{hj}e_j\right\|^2
+             \,\middle|\, a\right]=\sum_j g_j\Delta_j .
+\]
+Averaging the individual query errors after squaring instead gives
+$\sum_j r_j\Delta_j$. Their coefficient difference is
+$r_j-g_j=G^{-1}\sum_h T^{-1}\sum_t(a_{htj}-p_{hj})^2$.
+At equal mean attention, isolated spikes receive more weight under the row
+criterion. This identity holds for any fixed weights. The Gaussian theorem
+determines how the pooled coefficient sum scales in its own model.
+
+\paragraph{Fixed prefix storage.}
+We use BF16 Qwen2.5-0.5B~\cite{qwen} with 24 layers, two KV heads per layer,
+seven query heads per KV head and value dimension $d=64$.
+All scores use only the last $T=\min(64,P)$ queries of a prefix of length $P$.
+Let $E_{b,j}=\norm{v_j-\widehat v_{b,j}}^2$ for a $b$-bit affine quantizer
+with nearest rounding and BF16 reconstruction. Write $D_j=E_{2,j}-E_{4,j}$
+and $S_j=\sqrt{E_{2,j}/d}-\sqrt{E_{4,j}/d}$.
+Under a fixed number of 4-bit upgrades, promoting the largest $g_jD_j$
+minimizes $\sum_j g_jE_{b_j,j}$ by exchange. For these deterministic residuals
+the squared output also contains cross terms. The ranking optimizes a proxy
+for future queries, and the trained model changes its later attention weights.
+
+With $u=\lfloor P/8\rfloor$, the 2/BF16 baseline protects $u$ values using
+$g_j$ times their estimated stochastic-rounding variance. The 2/4 policy
+assigns 4 bits to $\lfloor27u/4\rfloor$ values. The 2/4/8 policy assigns
+$\lfloor15u/4\rfloor$ values 4 bits and $u$ values 8 bits, first selecting all
+promotions by $g_jD_j$, then selecting the 8-bit subset by
+$g_j(E_{4,j}-E_{8,j})$. The remaining values receive 2 bits.
+All prefix keys and new keys and values use BF16.
+At $P=512$ the three mixed policies each cost 82,688 prefix KV bytes per
+layer and KV head, including both BF16 affine parameters per quantized
+vector. At other lengths the two mixed low-bit schedules match exactly
+and cost at most 12 bytes less than 2/BF16 per layer and KV head.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Value bits & Allocation score & KV (KiB) & Words correct & PPL 512 & PPL 4096\\
+\midrule
+BF16 & all values & 128.00 & 2,682 & 11.5091 & 10.9365\\
+2/BF16 & protected subset & 80.75 & 2,571 & 11.6195 & 10.9998\\
+2/4/8 & two pooled upgrades & 80.75 & 2,634 & 11.5313 & 10.9420\\
+2/4 & attention mass $m_j$ & 80.75 & 2,647 & 11.5515 & 10.9691\\
+2/4 & pooled $g_jD_j$ & 80.75 & 2,674 & 11.5501 & 10.9726\\
+2/4 & row $r_jD_j$ & 80.75 & 2,683 & 11.5561 & 10.9712\\
+2/4 & mass $m_jD_j$ & 80.75 & 2,665 & 11.5556 & 10.9794\\
+2/4 & mass $m_jS_j$ & 80.75 & 2,665 & 11.5561 & 10.9805\\
+4 & all values & 82.00 & 2,697 & 11.5402 & 10.9590\\
+\bottomrule
+\end{tabular}
+\caption{Prefix K and V storage per layer and KV head at 512 tokens,
+exact final words out of 5,153 on LAMBADA, and WikiText-2 test perplexity
+at two prefix lengths. All 2/4 rows share the same quantizer and bit counts.}
+\label{tab:cache-quality}
+\end{table}
+
+\paragraph{Task and score controls.}
+On English LAMBADA~\cite{lambada} we hold back the last known context token,
+compress the preceding 46--221 tokens, and then generate greedily from the
+packed cache. Every subword of the final word must match.
+On WikiText-2~\cite{wiki} we score 128 subsequent one-step predictions per article,
+restoring the packed values to their original order for the same BF16
+attention implementation in every condition. At $P=512,4096$, respectively,
+58 and 26 test articles qualify. We chose the 2/4 schedule after inspecting
+uniform 4-bit results and then also evaluated the untouched validation
+partition (60 and 23 articles). The score controls were added during
+the prior-work comparison.
+
+The pooled 2/4 policy recovers 103 words over 2/BF16, a difference of
+$+2.00$ percentage points (95\% paired bootstrap interval $[1.36,2.64]$).
+This contrast changes the precision schedule as well as the ranking rule.
+Holding the schedule fixed gives 27 additional words over plain attention
+mass, $+0.52$ points $[0.12,0.95]$. Holding the measured distortion gain
+fixed as well gives nine fewer words than $r_jD_j$, $-0.17$ points
+$[-0.60,0.27]$. The sign of their test perplexity difference also changes with
+$P$ (Table~\ref{tab:cache-quality}). The 2/4 policy trails uniform 4-bit by
+23 words, $-0.45$ points $[-0.99,0.12]$. Uniform 4-bit uses 1.55\%
+more prefix KV bytes than 2/4 at $P=512$.
+Intervals use 10,000 paired resamples by example or article without
+multiplicity adjustment. These comparisons do not establish a task-level
+advantage unique to temporal pooling.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{ms per batch decode step} & \multicolumn{2}{c}{Device MiB}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Batch & Prefix & Flash BF16 & Split BF16 & Split 2/4 & Split BF16 & Split 2/4\\
+\midrule
+1 & 512    & 2.710 & 2.475 & 2.493 & 1,837 & 1,843\\
+1 & 4,096  & 2.839 & 2.508 & 2.524 & 1,913 & 1,879\\
+8 & 4,096  & 3.298 & 2.851 & 2.900 & 2,463 & 2,329\\
+1 & 16,384 & 3.101 & 2.591 & 2.605 & 2,139 & 2,143\\
+8 & 16,384 & 3.937 & 3.324 & 3.572 & 4,307 & 3,989\\
+\bottomrule
+\end{tabular}
+\caption{Full-model greedy decoding on an H100 80~GB. Flash uses
+FlashAttention 2.7.4. The two split columns use the same tiled
+attention and softmax-merge implementation. Device memory is total minus
+free during steady decode on an exclusive GPU. Each step emits one token
+per sequence.}\label{tab:cache-speed}
+\end{table}
+
+\paragraph{Memory and time.}
+We store four 2-bit codes per byte and reorder the post-rotary prefix keys
+with their values per KV head. Subsequent queries see the complete prefix,
+so the common permutation preserves the attention sum. Decode unpacks
+values inside the kernel and appends into a preallocated 32-position BF16
+tail. Table~\ref{tab:cache-speed} uses contiguous cross-layer buffers, fixed
+synthetic prompts, and 15 timed, warmed CUDA Graph runs of 32 decoding
+steps per process, including the output projection and greedy selection.
+For $1\times4096$ and $8\times16384$ we report the median of three fresh
+process medians. Other shapes use one process median.
+
+At $8\times16384$ the prefix KV tensors fall from 1,536 to 969~MiB
+($-36.9\%$) and steady device usage falls by 318~MiB ($-7.4\%$) relative
+to split BF16. The preparation phase retains the original cache:
+peak active PyTorch memory rises from 7,068 to 7,089~MiB. Median post-prefill
+preparation over nine trials per configuration takes 101.6~ms for the mixed
+cache and 1.4~ms for split BF16.
+The mixed configuration lowers step latency by 9.3\% compared with Flash
+BF16. Relative to split BF16 it increases latency by 7.5\%.
+The matched BF16 kernel is faster at all five shapes. The 16,384-token
+measurements concern runtime and memory. Task quality was measured on
+shorter contexts. The supplement in \texttt{experiments/value-cache/}
+contains versioned input identifiers, source code, paired outcomes and timing samples.

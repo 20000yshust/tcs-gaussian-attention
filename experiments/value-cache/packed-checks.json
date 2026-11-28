@@ -1,0 +1,117 @@
+{
+  "seed": 20261128,
+  "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "wikitext_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "synthetic": [
+    {
+      "prefix": 7,
+      "method": "two_full",
+      "max_absolute": 0.00469970703125,
+      "max_relative_l2": 0.0020917272195219994
+    },
+    {
+      "prefix": 7,
+      "method": "mixed_mass",
+      "max_absolute": 0.00483858585357666,
+      "max_relative_l2": 0.002151257125660777
+    },
+    {
+      "prefix": 7,
+      "method": "mixed_risk",
+      "max_absolute": 0.0050182342529296875,
+      "max_relative_l2": 0.002130890730768442
+    },
+    {
+      "prefix": 7,
+      "method": "two_four_mass",
+      "max_absolute": 0.007644176483154297,
+      "max_relative_l2": 0.0021401492413133383
+    },
+    {
+      "prefix": 7,
+      "method": "two_four_risk",
+      "max_absolute": 0.005142331123352051,
+      "max_relative_l2": 0.002117397729307413
+    },
+    {
+      "prefix": 7,
+      "method": "uniform4",
+      "max_absolute": 0.006150245666503906,
+      "max_relative_l2": 0.0021910215727984905
+    },
+    {
+      "prefix": 137,
+      "method": "two_full",
+      "max_absolute": 0.002461373805999756,
+      "max_relative_l2": 0.0021167523227632046
+    },
+    {
+      "prefix": 137,
+      "method": "mixed_mass",
+      "max_absolute": 0.001652836799621582,
+      "max_relative_l2": 0.002112874062731862
+    },
+    {
+      "prefix": 137,
+      "method": "mixed_risk",
+      "max_absolute": 0.001903831958770752,
+      "max_relative_l2": 0.0021855200175195932
+    },
+    {
+      "prefix": 137,
+      "method": "two_four_mass",
+      "max_absolute": 0.0020622611045837402,
+      "max_relative_l2": 0.002106890780851245
+    },
+    {
+      "prefix": 137,
+      "method": "two_four_risk",
+      "max_absolute": 0.0014310479164123535,
+      "max_relative_l2": 0.002116534160450101
+    },
+    {
+      "prefix": 137,
+      "method": "uniform4",
+      "max_absolute": 0.0016867518424987793,
+      "max_relative_l2": 0.002149695996195078
+    }
+  ],
+  "first_four_articles_32_positions": {
+    "bf16": {
+      "mean_kl": 0.0009045851184055209,
+      "max_kl": 0.0055086491629481316,
+      "top1_agreement": 0.984375
+    },
+    "two_full": {
+      "mean_kl": 0.0008323349175043404,
+      "max_kl": 0.004031333141028881,
+      "top1_agreement": 0.9765625
+    },
+    "mixed_risk": {
+      "mean_kl": 0.0007695682579651475,
+      "max_kl": 0.0025776359252631664,
+      "top1_agreement": 1.0
+    },
+    "two_four_risk": {
+      "mean_kl": 0.0008571646176278591,
+      "max_kl": 0.0036397192161530256,
+      "top1_agreement": 0.9765625
+    },
+    "uniform4": {
+      "mean_kl": 0.0008138485136441886,
+      "max_kl": 0.0035256606061011553,
+      "top1_agreement": 0.9921875
+    },
+    "two_four_arena": {
+      "mean_kl": 0.0008571646176278591,
+      "max_kl": 0.0036397192161530256,
+      "top1_agreement": 0.9765625
+    }
+  },
+  "contiguous_layout_greedy": {
+    "examples": 5153,
+    "correct": 2674,
+    "changed_correctness_ids": []
+  }
+}

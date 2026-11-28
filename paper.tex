@@ -16,7 +16,7 @@
 \title{Gaussian Self-Attention at Long Contexts\\
        \large Sharp Rates, Score Rank, and Causal Masks}
 \author{Niles Yang}
-\date{Research manuscript, 28 November 2026}
+\date{Research manuscript, revised 28 November 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -36,7 +36,12 @@ error stays positive. Both rates hold for full and causal attention.
 In the rank-one hardmax limit the full pooled mean is Gaussian, while
 the causal mean is a Gaussian variance mixture with half the limiting
 second moment. We also characterize the normalized output for any
-linear value map.
+linear value map. On Qwen2.5-0.5B, a 2/4-bit value allocation gains 2.00
+percentage points on LAMBADA over a 2-bit/BF16 allocation. Matched controls
+show no clear advantage for pooling queries before squaring their weights.
+With eight 16,384-token prefixes on an H100, it reduces prefix KV storage by
+36.9\% and steady device memory by 7.4\% while increasing decode time per
+step by 7.5\% relative to BF16 in the same attention implementation.
 \end{abstract}
 
 \section{Model and results}
@@ -53,7 +58,9 @@ weights. The question is how often such agreement occurs when both
 queries search the same Gaussian context. We compute its sharp
 rate below and across the Gaussian row-freezing scale. We also
 track the prediction error when the values use the score coordinates
-themselves.
+themselves. Section~\ref{sec:cache} tests the column weights in a
+trained decoder, where the quantization residuals and future queries are
+determined by the model.
 
 Let $X_1,\ldots,X_n$ be independent $\mathcal N(0,I_d)$
 vectors. For fixed matrices $A\in\R^{d\times d}$ and
@@ -241,6 +248,8 @@ standard error in parentheses. Values are integrated out conditional on the scor
 \label{tab:soft}
 \end{table}
 
+\input{value-cache-study}
+
 \section{Related work and scope}
 
 Bohbot et al.~\cite{bohbot}, Theorem 5.1, give a high-probability
@@ -282,10 +291,30 @@ The results concern a fixed-dimensional Gaussian single layer.
 Dimension growth, learned token dependence, and propagation across
 layers require different estimates.
 
+For KV compression, MiKV and ZipCache already allocate precision by token
+importance, and KIVI quantizes values per token~\cite{mikv,zipcache,kivi}.
+QAQ derives the squared-attention contribution of independent value errors for
+one query~\cite[Sec.~4.1]{qaq}. The subsequently withdrawn HeadQ preprint
+also records this diagonal distortion for fixed attention~\cite[Sec.~3.2]{headq}.
+RDKV weights each value token by cumulative
+attention, allocates discrete widths using a distortion table and implements
+packed decoding~\cite[Eqs.~(2), (6) and Sec.~3.3]{rdkv}. RateQuant allocates
+bits by weighted marginal distortion at head granularity~\cite[Sec.~3.3]{rateq}.
+ReadKV sums squared attention over the query heads sharing one KV head
+and uses calibrated marginal gains to choose how many stored bits to fetch
+for the current query~\cite[Eq.~(3) and Sec.~3.3]{readkv}.
+Attention-weighted value projections also optimize a fixed-weight
+output objective across sharing heads~\cite{salfati}. Our experiment tests a
+fixed prefix storage decision based on a temporal mean and the realized
+reconstruction errors of individual value vectors. Its restricted score
+controls do not implement the full codecs of these papers. Agrawal and
+Mayer~\cite{servebench} compare task quality and serving costs across KV
+compression systems.
+
 \begingroup
-\small
-\begin{thebibliography}{10}
-\setlength{\itemsep}{2pt}
+\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1pt}
 \bibitem{bohbot} L. Bohbot, C. Letrouit, G. Peyr\'e,
 and F.-X. Vialard. Token Sample Complexity of Attention.
 \href{https://proceedings.mlr.press/v306/bohbot26a.html}{\emph{ICML}, 2026}.
@@ -324,13 +353,49 @@ I. Razenshteyn, and L. Schmidt. Practical and Optimal LSH for Angular Distance.
 \href{https://arxiv.org/abs/1509.02897}{arXiv:1509.02897}, 2015.
 \bibitem{maxout} Y. Mroueh, S. Rennie, and V. Goel. Random Maxout Features.
 \href{https://arxiv.org/abs/1506.03705}{arXiv:1506.03705}, 2015.
+\bibitem{mikv} J. Y. Yang et al. No Token Left Behind: Reliable KV Cache
+Compression via Importance-Aware Mixed Precision Quantization.
+\href{https://arxiv.org/abs/2402.18096}{arXiv:2402.18096}, 2024.
+\bibitem{zipcache} Y. He et al. ZipCache: Accurate and Efficient KV Cache
+Quantization with Salient Token Identification.
+\href{https://arxiv.org/abs/2405.14256}{arXiv:2405.14256}, 2024.
+\bibitem{kivi} Z. Liu et al. KIVI: A Tuning-Free Asymmetric 2bit Quantization
+for KV Cache. \href{https://proceedings.mlr.press/v235/liu24bz.html}{\emph{ICML}, 2024}.
+\bibitem{qaq} S. Dong, W. Cheng, J. Qin, and W. Wang.
+QAQ: Quality Adaptive Quantization for LLM KV Cache.
+\href{https://arxiv.org/abs/2403.04643v1}{arXiv:2403.04643v1}, 2024.
+\bibitem{headq} J. L. Ruiz Williams. HeadQ: Model-Visible Distortion and
+Score-Space Correction for KV-Cache Quantization.
+\href{https://arxiv.org/abs/2605.03562v1}{arXiv:2605.03562v1}, 5 May 2026.
+\href{https://arxiv.org/abs/2605.03562v3}{Withdrawn 19 May 2026}.
+\bibitem{rdkv} J. Zhang, H. Guo, L. Benini, and Y. Li.
+RDKV: Rate-Distortion Bit Allocation for Joint Eviction and Quantization of the KV Cache.
+\href{https://arxiv.org/abs/2605.08317}{arXiv:2605.08317}, 2026.
+\bibitem{rateq} F. Zuo et al. RateQuant: Optimal Mixed-Precision KV Cache
+Quantization via Rate-Distortion Theory.
+\href{https://arxiv.org/abs/2605.06675v2}{arXiv:2605.06675v2}, 2026.
+\bibitem{readkv} S. Bhandari, L. Gretta, K. Balasubramanian, and S. Kasiviswanathan.
+Read What Matters: Query-Adaptive Quantization for KV Caches.
+\href{https://arxiv.org/abs/2610.11245}{arXiv:2610.11245}, 2026.
+\bibitem{salfati} S. Salfati. Attention-Weighted Value Projection for KV-Cache Compression.
+\href{https://arxiv.org/abs/2604.11501v2}{arXiv:2604.11501v2}, 2026.
+\bibitem{servebench} N. Agrawal and R. Mayer. Benchmarking KV-Cache
+Optimizations across Task Quality and System Performance for Long-Context Serving.
+\href{https://arxiv.org/abs/2607.05399}{arXiv:2607.05399}, 2026.
+\bibitem{qwen} Qwen Team. Qwen2.5 Technical Report.
+\href{https://arxiv.org/abs/2412.15115}{arXiv:2412.15115}, 2024.
+\bibitem{wiki} S. Merity, C. Xiong, J. Bradbury, and R. Socher.
+Pointer Sentinel Mixture Models. \href{https://arxiv.org/abs/1609.07843}{arXiv:1609.07843}, 2016.
+\bibitem{lambada} D. Paperno et al. The LAMBADA dataset: Word prediction
+requiring a broad discourse context. \href{https://aclanthology.org/P16-1144/}{\emph{ACL}, 2016}.
 \end{thebibliography}
 
+\small
 \noindent\textbf{AI Disclosure Statement.}
 OpenAI Codex assisted the author with formulating the mathematical
 claims, deriving and writing the proofs, searching the literature,
-preparing the manuscripts and figures, and implementing the computational
-checks. Exact permutation averages, numerical minimization and Gaussian
+preparing the manuscripts and figures, and implementing and running the
+computational checks and cache experiments. Exact permutation averages, numerical minimization and Gaussian
 quadrature check specific formulas. The appendices provide the analytic
 arguments for the asymptotic statements.
 \endgroup

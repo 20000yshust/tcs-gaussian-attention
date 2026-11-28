@@ -2,7 +2,7 @@
 
 **Sharp Rates, Score Rank, and Causal Masks**
 
-Niles Yang · Research manuscript · 28 November 2026
+Niles Yang · Research manuscript · Revised 28 November 2026
 
 [English manuscript (PDF)](paper.pdf) · [中文逐步证明（PDF）](verification-zh.pdf) · [相关文献对照](prior-art.md)
 
@@ -26,9 +26,17 @@ At rank one, the pooled error stays of order one. At rank three, it falls as $1/
 - At fixed score norm $H$, the sharp worst-case exponent for the expected absolute error of a pooled 1-Lipschitz statistic is $\min\{1/2,1/(1+H^2)\}$. For every $H$, a two-coordinate head attains it (Theorem 1).
 - In rank-one hardmax with independent Gaussian values, the full-attention pooled mean converges to a Gaussian with variance $1/2$. Under causal attention, successive prefix records give a Gaussian variance mixture with unconditional variance $1/4$ (Theorem 8).
 
+## A fixed-budget test on Qwen2.5-0.5B
+
+Section 4 applies the column weights to the precision of a stored value vector. On all 5,153 English LAMBADA examples, a 2/4-bit allocation answers 2,674 final words correctly, compared with 2,571 for a 2-bit/BF16 allocation, 2,682 for BF16, and 2,697 for uniform 4-bit. With the 2/4-bit counts and reconstruction errors held fixed, averaging squared attention over historical queries answers 2,683 correctly. Pooling queries before squaring gives a paired difference of −0.17 percentage points (95% interval −0.60 to +0.27). [Experiment and controls](experiments/value-cache/README.md)
+
+For eight 16,384-token prefixes on H100, packed prefix KV tensors occupy 969 MiB versus 1,536 MiB in BF16. With the same split-attention implementation, whole-device usage during decode falls from 4,307 to 3,989 MiB and step time rises from 3.324 to 3.572 ms. The underlying squared-weight, rate-allocation and packed-decoding ideas have precedents in QAQ, RDKV and ReadKV. The supplement documents which controls reproduce individual scoring principles. [Prior work and public versions](prior-art.md) · [Timing records](experiments/value-cache/packed-speed.json)
+
 ## 中文导读
 
 中文稿第 8 节给出打分强度随上下文增长时的定理。核验秩指数可从第 9.1–9.2 节读起。上界通过两个查询方向的夹角估计它们分给同一键的权重，下界通过统计能承载这些权重的极值键数得到。第 11 节计算独立值模型的因果极限，第 12 节改用键的投影本身作值，两种情况下的池化误差有不同的尺度。[中文证明稿](verification-zh.pdf) · [第 8–12 节源码](growing-zh.typ)
+
+第 13 节给出两种查询聚合规则的推导、按字节计算的预算、逐题配对的对照结果和实际显存及耗时。[中文实验章节](value-cache-zh.typ) · [逐题结果](experiments/value-cache/matched-lambada-greedy.json)
 
 ## Reproduce the calculations
 
@@ -56,7 +64,7 @@ The English source uses pdfLaTeX. The Chinese proof uses Typst with Libertinus S
 ~~~bash
 pdflatex -halt-on-error paper.tex
 pdflatex -halt-on-error paper.tex
-typst compile verification-zh.typ
+typst compile --pdf-standard 2.0 verification-zh.typ
 ~~~
 
-OpenAI Codex assisted the author with mathematical derivations, drafting, literature searches, figures, and computational checks. The English manuscript includes the full AI disclosure.
+OpenAI Codex assisted the author with mathematical derivations, drafting, literature searches, figures, computational checks and cache experiments. The English manuscript includes the full AI disclosure.

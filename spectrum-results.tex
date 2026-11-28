@@ -1,0 +1,84 @@
+\subsection{When a score direction becomes weak}\label{sec:spectrum}
+
+The constants for a fixed $B$ can depend on its smallest nonzero singular
+value. Consider a deterministic sequence $B_n$ in fixed dimension $d$ with
+singular values $1=\sigma_{1,n}\ge\cdots\ge\sigma_{d,n}\ge0$. Define
+\[
+      N_n=\prod_{k=2}^d(1+a_n\sigma_{k,n}),\qquad
+      a_n=\sqrt{2\log n}.
+\]
+Full and causal attention use $A_n=H_nB_n$ and the independent scalar
+Gaussian values of Theorem~\ref{thm:marked}.
+
+\begin{theorem}[A bound uniform in the singular values]\label{thm:spectrum}
+For either mask, $\E P_n\le C_d/N_n$ for every strength. For each
+$h>0$, all sufficiently large $n$ and every $H_n\ge h a_n$,
+\[
+       \frac{c_{d,h}}{N_n}\le \E P_n\le\frac{C_d}{N_n},
+       \qquad P_n=\Theta_{\mathbb P}(N_n^{-1}).
+\]
+These bounds also hold for exact hardmax. Both constants and the tightness
+bounds are uniform over the singular values and singular vectors.
+For $d\ge2$, under $H_n\ge h a_n$ or exact hardmax,
+\[
+ \operatorname{Var}(Q_n)\to0
+       \quad\Longleftrightarrow\quad a_n\sigma_{2,n}\to\infty .
+\]
+If $H_n\to\infty$ and $H_n=o(a_n)$, put $T_n=\log n/H_n^2$. Then
+\[
+ \frac{\log(N_n\,\E P_n)}{T_n}\longrightarrow -2,\qquad
+ \frac{\log(N_n P_n)}{T_n}\xrightarrow{\mathbb P}-2 .
+\]
+\end{theorem}
+
+For $d\ge2$ and $H_n\ge h a_n$, the squared pooled mean vanishes in
+expectation exactly when $a_n\sigma_{2,n}\to\infty$. Each further singular
+direction contributes its own factor. For example, singular values
+$(1,a_n^{-1/2},a_n^{-2})$ give $\E P_n=\Theta((\log n)^{-1/4})$ although
+the rank is three at every $n$. A planar head with
+singular values $(1,\varepsilon)$ has pooled risk of order
+$(1+\varepsilon\sqrt{2\log n})^{-1}$, with uniform constants. Its
+transition occurs on the scale $\log n\asymp\varepsilon^{-2}$.
+
+The limiting risk inside this transition also depends on the mask. For
+$s\ge0$, $0<q\le1$ and $Z\sim\mathcal N(0,1)$ set
+\begin{equation}\label{eq:prefix-concurrence}
+ K_s(q)=\E_Z\!\left[
+ \frac{1}{\Phi(Z)+e^{s^2/2-sZ}\{\Phi(s-Z)+q^{-1}-1\}}\right].
+\end{equation}
+Here $q$ is the shorter prefix length divided by the longer one. At $q=1$
+this is the Brown--Resnick extremal concurrence probability
+of Dombry et al.~\cite[Example~6]{concurrence}. The $q^{-1}-1$ term
+accounts for keys accessible only to the later query.
+
+\begin{theorem}[Planar crossover]\label{thm:crossover}
+Let $B_n=\operatorname{diag}(1,\varepsilon_n)$ with $0\le\varepsilon_n\le1$
+and $a_n\varepsilon_n\to\lambda\in[0,\infty)$. Under exact hardmax, or
+softmax with $H_n/a_n\to\infty$, the limits of $\E P_n$ are
+\[
+ F(\lambda)=\tfrac12\E_D K_{\lambda |D|}(1)
+ \quad\text{(full)},\qquad
+ C(\lambda)=\tfrac12\E_D\int_0^1 K_{\lambda |D|}(q)\,dq
+ \quad\text{(causal)},
+\]
+where $D$ is centered Cauchy with scale two. Both functions are continuous,
+$F(0)=1/2$, $C(0)=1/4$, and $0<C(\lambda)<F(\lambda)$ for every finite
+$\lambda$. Both have order $(1+\lambda)^{-1}$ as $\lambda$ grows.
+\end{theorem}
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=.91\linewidth]{spectrum-crossover.pdf}
+\caption{Limiting risk in Theorem~\ref{thm:crossover} and finite planar
+hardmax self-attention. Each point averages 96 independent contexts,
+integrating the values out exactly. Error bars are 1.96 Monte Carlo
+standard errors. Keys and queries use the same tokens.}
+\label{fig:spectrum}
+\end{figure}
+
+At $\lambda=1$ the full and causal limits are $0.1672$ and $0.0934$.
+At $n=32{,}768$ the corresponding finite-context estimates are $0.1874$
+and $0.1070$ (standard errors $0.0043$ and $0.0041$).
+Figure~\ref{fig:spectrum} shows the finite-length discrepancy across
+six values of $\lambda$. Proofs are in Sections~\ref{sec:spectrum-proof}
+and~\ref{sec:prefix-proof}.

@@ -21,6 +21,12 @@ $$
 
 At rank one, the pooled error stays of order one. At rank three, it falls as $1/\log n$, even though the individual error stays of order one. The rates also separate below this score scale. For example, at $H_n^2=\log n/\log\log n$ and rank three, the expected individual and pooled errors decay as $(\log n)^{-1+o(1)}$ and $(\log n)^{-3+o(1)}$, respectively. [Theorem statements](growing-results.tex) · [Proofs](growing-proof.tex)
 
+## How long a context resolves a weak score direction
+
+Theorem 10 allows the normalized matrix to vary with length. Write $a_n=\sqrt{2\log n}$ and let its singular values be $1=\sigma_{1,n}\ge\cdots\ge\sigma_{d,n}\ge0$. At $H_n\ge h a_n$ for fixed $h>0$, the expected squared pooled mean is bounded above and below by constant multiples of $\prod_{j=2}^d(1+a_n\sigma_{j,n})^{-1}$. The constants depend only on $d,h$. For Gaussian marks and $d\ge2$, the variance of the average squared row output $Q_n$ vanishes exactly when $a_n\sigma_{2,n}\to\infty$. A second singular value $\varepsilon$ becomes relevant at $\log n\asymp\varepsilon^{-2}$. [Theorems 10 and 11](spectrum-results.tex) · [Proofs](spectrum-proof.tex)
+
+For planar hardmax with $\varepsilon_n a_n\to1$, the limiting full and causal risks are 0.1672 and 0.0934. At 32,768 tokens the corresponding simulations give 0.1874 and 0.1070, with Monte Carlo standard errors 0.0043 and 0.0041. All rows share a single set of tokens. [Crossover figure](spectrum-crossover.pdf) · [Finite-context estimates](spectrum-study.csv)
+
 ## Fixed strength and the hardmax limit
 
 - At fixed score norm $H$, the sharp worst-case exponent for the expected absolute error of a pooled 1-Lipschitz statistic is $\min\{1/2,1/(1+H^2)\}$. For every $H$, a two-coordinate head attains it (Theorem 1).
@@ -38,6 +44,8 @@ For eight 16,384-token prefixes on H100, packed prefix KV tensors occupy 969 MiB
 
 第 13 节给出两种查询聚合规则的推导、按字节计算的预算、逐题配对的对照结果和实际显存及耗时。[中文实验章节](value-cache-zh.typ) · [逐题结果](experiments/value-cache/matched-lambada-greedy.json)
 
+第 14 节从球面帽的概率和极值键的计数推导对奇异谱统一的上下界，再用两个不同长度的前缀推导二维临界曲线。[中文逐步证明](spectrum-zh.typ)
+
 ## Reproduce the calculations
 
 From the repository root, use Python 3 with NumPy and SciPy. Matplotlib generates the figures.
@@ -46,15 +54,17 @@ From the repository root, use Python 3 with NumPy and SciPy. Matplotlib generate
 python -m pip install numpy scipy matplotlib
 python check_rates.py
 python check_growing.py
+python check_spectrum.py
 ~~~
 
-The first script numerically minimizes four fixed-strength rate functions at 79 strengths. The second checks finite rank-one hardmax risks by enumerating all key orders through $n=8$, and independently evaluates the record moments and Gaussian integrals used in the proofs.
+The first script numerically minimizes four fixed-strength rate functions at 79 strengths. The second checks finite rank-one hardmax risks by enumerating all key orders through $n=8$, and independently evaluates the record moments and Gaussian integrals used in the proofs. The third checks the crossover integral against direct simulation of the limiting Poisson points for two prefix ratios, and checks the finite-context algorithm against dense attention.
 
-To regenerate Figures 1 and 2 and print the finite-temperature estimates for Table 1, run
+To regenerate the three figures, print the finite-temperature estimates for Table 1, and write the finite-context crossover measurements, run
 
 ~~~bash
 python check_rates.py --plot phase-diagram.pdf
 python check_growing.py --softmax --plot growing-horizon.pdf
+python check_spectrum.py --plot spectrum-crossover.pdf --table spectrum-study.csv
 ~~~
 
 ## Build the manuscripts

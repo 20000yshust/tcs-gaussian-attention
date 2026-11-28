@@ -129,12 +129,16 @@ $ min_(s>=0) [s^2-1+2 g(s)],
 
 #include "value-cache-zh.typ"
 
+#include "spectrum-zh.typ"
+
 = 核查范围与复算
 
-分析始终固定 token 维数、打分矩阵的形状 $B$ 和线性值映射，令 token 独立同分布。固定 $H$ 的 Lipschitz 结论中，上确界在期望外；变强度的秩定律中，标量值与全部打分坐标独立。一般值映射的结论以 $sqrt(2 log n)$ 归一化，对打分与值重合的一维情形，第 12 节给出了更细的池化尺度。有限深度语言模型的实测误差、含位置依赖的语料和维数同时增长均超出这些定理的假设。
+高斯定理固定 token 维数并假设 token 独立同分布。第 8–12 节固定打分矩阵的形状 $B$，第 14 节允许所有奇异值及方向随长度变化。固定 $H$ 的 Lipschitz 结论中，上确界在期望外。关于打分秩和奇异值乘积的池化定律使用独立值标记。一般值映射的结论以 $sqrt(2 log n)$ 归一化，对打分与值重合的一维情形，第 12 节给出了更细的池化尺度。训练后语言模型的实测误差、含位置依赖的语料和维数同时增长均超出这些定理的假设。
 
 Boursier 和 Boyer 给出高斯总体表达式和独立查询的集中上界。Hayase 和 Karakida 通过行内分数间隙研究温度尺度，Giorlandino 和 Goldt 利用随机能量模型研究行权重平方和。高斯凸包的顶点尺度与多变量极值是否同源也有独立的概率论文献。本稿用这些问题作对照，具体求解的是同一上下文中的行误差、共享列质量和因果平均。[#link("https://arxiv.org/abs/2512.11784")[Boursier–Boyer]] [#link("https://arxiv.org/abs/2605.12697")[Hayase–Karakida]] [#link("https://arxiv.org/abs/2505.24333")[Giorlandino–Goldt]] [#link("https://arxiv.org/abs/1403.1010")[Calka–Yukich]] [#link("https://arxiv.org/abs/1503.05748")[Dombry 等]]
 
 #raw("python check_rates.py") 独立数值最小化四个固定强度变分式。#raw("python check_growing.py") 逐个排列精确核验前缀选键公式，并复算记录权重的有理数矩、两键的高斯分部积分、行极限、角度积分、极值键数和两种掩码的同坐标常数。给后一个命令加 #raw("--plot growing-horizon.pdf") 可复现英文稿的第二张图，包括共享键的有限样本模拟。加 #raw("--softmax") 可复现另一个有限温度实验。取 $B=I_3$、$H_n=a_n$、$n=1024$，键和查询共用坐标，64 个上下文中全注意力与因果注意力的 $Q_n$ 均值分别约为 0.428 和 0.476，标准误约为 0.006 和 0.005；两者的大样本极限相同，均为 0.3173。该差距说明有限长度下直接套用极限常数可能低估行误差。渐近断言由前面的解析上下界给出。
+
+#raw("python check_spectrum.py") 交叉核验二维极限的数值积分和两种掩码的逐行选键。在命令末尾加 #raw("--table spectrum-study.csv --plot spectrum-crossover.pdf") 可复现第 14 节的逐长度、逐强度结果和交叉曲线图。
 
 OpenAI Codex 辅助作者形成数学命题、推导和撰写证明、检索文献、编写核验脚本、实现和运行缓存实验，以及准备图表和文稿。排列枚举、数值最优化和积分分别复核了文中可独立计算的公式。

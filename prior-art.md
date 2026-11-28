@@ -56,9 +56,16 @@ Mroueh、Rennie 与 Goel 的随机 Maxout 特征论文把两个固定方向的�
 
 同档位的新对照也改变了贡献表述。LAMBADA 全部 5,153 题上，池化分数比 2-bit＋少量 BF16 多答对 103 题，但比“逐查询平方 × 同一个实测失真收益”少答对 9 题，逐题配对差为 −0.17 个百分点（95% 区间 −0.60 至 +0.27）。这组证据支持固定预算的配置改进，对池化排序本身优于强对照没有给出明确结果。[英文稿应用章节](value-cache-study.tex) · [保存的逐题比较](experiments/value-cache/matched-lambada-greedy.json)
 
+### 弱奇异方向与二维临界曲线
+
+Hüsler 和 Reiss 于 1989 年证明了两列接近共线的高斯样本最大值的联合极限，相关系数偏离一的临界量级为 $1/\log n$。Dombry、Ribatet 和 Stoev 的例 6、式 (23) 给出了 Brown–Resnick 模型的二元极值同源概率，即本文条件核在两个键表等长时的 $K_s(1)$。随机 Maxout 的局部性核也已把两个固定方向取到同一个高斯键写成概率。[Hüsler–Reiss](https://doi.org/10.1016/0167-7152(89)90106-5) · [Dombry 等，例 6](https://arxiv.org/abs/1503.05748) · [Random Maxout Features](https://arxiv.org/abs/1506.03705)
+
+本次修订处理随上下文变化的整组奇异值，让共享同一组键的 softmax 池化误差的上下界同时保留 $\prod_{j=2}^{d}(1+\sqrt{2\log n}\,\sigma_{j,n})^{-1}$，常数不依赖最小奇异值。二维硬最大值曲线对随机查询的柯西斜率差积分。因果情形还要对嵌套前缀比 $q$ 积分，条件核含来自额外键的 $q^{-1}-1$ 项。补查的 OpenAlex 与 Crossref 结果及上述原文中未定位到相同假设下的谱一致软权重定理。经典的近共线尺度和等长前缀同源核均已在正文明确归属。[定理陈述](spectrum-results.tex) · [完整推导](spectrum-proof.tex)
+
 ### 复核入口
 
 - 英文研究稿为 [paper.pdf](paper.pdf)，中文证明为 [verification-zh.pdf](verification-zh.pdf)。
+- 运行 <code>python check_spectrum.py --table spectrum-study.csv --plot spectrum-crossover.pdf</code> 复现二维近秩一的积分、有限样本结果与图。中文第 14 节给出奇异值乘积和临界函数的逐步证明。
 - 运行 <code>python check_rates.py</code> 数值复算四个变分公式，需 NumPy 和 SciPy。<code>python check_rates.py --plot phase-diagram.pdf</code> 可用 Matplotlib 生成论文图。变分公式的全参数证明见两个稿件的解析推导。
 - 运行 <code>python check_growing.py</code> 复算全部 \(n\le8\) 的有限样本秩一硬最大值风险、记录递推矩、Stein 等式、角度和径向积分，以及同坐标极值常数。<code>python check_growing.py --plot growing-horizon.pdf</code> 重现第二张图，使用固定随机种子，每个长度抽 80 组上下文。模拟中各行共享键，并按权重解析平均独立值；每个点的误差线为 1.96 个 Monte Carlo 标准误。 <code>python check_growing.py --softmax</code> 重现英文表 1 的有限温度模拟，并列出长度 256 与 1024 的值。这里使用同一 token 的打分坐标同时生成键和查询，每个长度与秩取 64 个上下文。
-- 在本目录用 pdfLaTeX 连编两次 <code>paper.tex</code>。变强度定理在 <code>growing-results.tex</code>，证明在 <code>growing-proof.tex</code>。中文用 <code>typst compile --pdf-standard 2.0 verification-zh.typ</code> 编译，所用字体为 Libertinus Serif 和 Noto Sans SC。第 8–12 节在 <code>growing-zh.typ</code>，第 13 节在 <code>value-cache-zh.typ</code>。两份文稿均署名 Niles Yang。
+- 在本目录用 pdfLaTeX 连编两次 <code>paper.tex</code>。变强度定理从 <code>growing-results.tex</code> 读起，证明从 <code>growing-proof.tex</code> 读起。中文用 <code>typst compile --pdf-standard 2.0 verification-zh.typ</code> 编译，所用字体为 Libertinus Serif 和 Noto Sans SC。第 8–12 节在 <code>growing-zh.typ</code>，第 13 节在 <code>value-cache-zh.typ</code>，第 14 节在 <code>spectrum-zh.typ</code>。两份文稿均署名 Niles Yang。

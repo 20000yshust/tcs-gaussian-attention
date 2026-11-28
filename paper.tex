@@ -26,17 +26,16 @@ context of $n$ independent, fixed-dimensional Gaussian tokens. At
 fixed score norm $H$, the sharp exponent for the expected error of
 pooled Lipschitz statistics is $\min\{1/2,1/(1+H^2)\}$, addressing
 the Gaussian sharpness question of Bohbot et al.\ (ICML 2026).
-When a fixed rank-$r$ score map is scaled by $H_n$, the direction of
-each query also matters. For independent scalar Gaussian values, if
-$H_n\to\infty$ and $H_n=o(\sqrt{\log n})$, the expected squared
-pooled mean is $(2\log n)^{-(r-1)/2}
-\exp[-(2+o(1))\log n/H_n^2]$. At and above the freezing scale it
-has order $(\log n)^{-(r-1)/2}$, even though the individual mean-square
-error stays positive. Both rates hold for full and causal attention.
-In the rank-one hardmax limit the full pooled mean is Gaussian, while
-the causal mean is a Gaussian variance mixture with half the limiting
-second moment. We also characterize the normalized output for any
-linear value map. On Qwen2.5-0.5B, a 2/4-bit value allocation gains 2.00
+Let the score matrix be $H_nB_n$, with singular values
+$1=\sigma_{1,n}\ge\cdots\ge\sigma_{d,n}$ for $B_n$. At and above
+the scale $a_n=\sqrt{2\log n}$, the expected squared pooled mean of
+i.i.d.\ centered unit-variance values independent of the scores has order
+$\prod_{j=2}^d(1+a_n\sigma_{j,n})^{-1}$, uniformly in the spectrum
+for full and causal attention. When $H_n\to\infty$ below this scale
+with $H_n=o(a_n)$, it acquires a further factor
+$\exp[-(2+o(1))\log n/H_n^2]$. A weak second direction produces
+distinct full and causal hardmax crossover curves, with rank-one
+endpoints $1/2$ and $1/4$. On Qwen2.5-0.5B, a 2/4-bit value allocation gains 2.00
 percentage points on LAMBADA over a 2-bit/BF16 allocation. Matched controls
 show no clear advantage for pooling queries before squaring their weights.
 With eight 16,384-token prefixes on an H100, it reduces prefix KV storage by
@@ -56,8 +55,11 @@ scores, is the probability that two rows sampled independently and
 uniformly select the same key when each samples from its softmax
 weights. The question is how often such agreement occurs when both
 queries search the same Gaussian context. We compute its sharp
-rate below and across the Gaussian row-freezing scale. We also
-track the prediction error when the values use the score coordinates
+rate below and across the Gaussian row-freezing scale. A head can have
+two nonzero score directions at every length, yet the second one can
+be too weak to make the pooled risk vanish. We give the threshold
+and the full and causal limiting risks at that threshold.
+We also track the prediction error when the values use the score coordinates
 themselves. Section~\ref{sec:cache} tests the column weights in a
 trained decoder, where the quantization residuals and future queries are
 determined by the model.
@@ -81,6 +83,8 @@ attention horizon of \cite{bohbot}. Dimensions and the whitened
 covariance are fixed throughout. This section keeps $A,V$ fixed.
 Section~\ref{sec:growing-results} scales $A_n=H_nB$ and studies
 the transition at $H_n$ of order $\sqrt{\log n}$.
+Section~\ref{sec:spectrum} allows the singular values and directions
+of the normalized score matrix to change with $n$.
 In a statement $Y_n=n^{-\gamma+o_{\mathbb P}(1)}$, for each fixed
 $\eta>0$ the probability that $Y_n$ lies in
 $[n^{-\gamma-\eta},n^{-\gamma+\eta}]$ tends to one.
@@ -285,8 +289,13 @@ kernel.
 Andoni et al.~\cite{angularlsh} identify the fixed-angle collision
 exponent for an extreme signed Gaussian coordinate in cross-polytope
 hashing.
-Our two-query estimates include soft weights, unequal prefix
-lengths, and query radii that become rare below freezing.
+H\"usler and Reiss~\cite{husler} give the near-collinear Gaussian
+extreme-value limit. At equal prefix lengths our conditional hardmax
+kernel is the Brown--Resnick concurrence formula of
+\cite[Example~6]{concurrence}. Here we average over anisotropic Gaussian
+query directions and unequal causal prefixes. The spectrum-uniform
+bounds also apply to soft weights and query radii that become rare
+below freezing.
 The results concern a fixed-dimensional Gaussian single layer.
 Dimension growth, learned token dependence, and propagation across
 layers require different estimates.
@@ -348,6 +357,10 @@ Variance asymptotics and scaling limits for Gaussian polytopes.
 \bibitem{concurrence} C. Dombry, M. Ribatet, and S. Stoev.
 Probabilities of concurrent extremes.
 \href{https://arxiv.org/abs/1503.05748}{arXiv:1503.05748}.
+\bibitem{husler} J. H\"usler and R.-D. Reiss. Maxima of normal random vectors:
+Between independence and complete dependence.
+\href{https://doi.org/10.1016/0167-7152(89)90106-5}{\emph{Statistics \& Probability Letters}
+7, 283--286}, 1989.
 \bibitem{angularlsh} A. Andoni, P. Indyk, T. Laarhoven,
 I. Razenshteyn, and L. Schmidt. Practical and Optimal LSH for Angular Distance.
 \href{https://arxiv.org/abs/1509.02897}{arXiv:1509.02897}, 2015.

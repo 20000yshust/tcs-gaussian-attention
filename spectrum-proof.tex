@@ -1,236 +1,264 @@
 \subsection{Bounds uniform over the singular spectrum}\label{sec:spectrum-proof}
 
-Write $B=B_n$, drop the subscript on its singular values, and put
-$N(a)=\prod_{j=2}^d(1+a\sigma_j)$, so $N_n=N(a_n)$. The estimates
-include zero singular values. The case $d=1$ uses the empty product.
+Write $B=B_n$, drop the subscript $n$ from its singular values, and put
+$N(a)=\prod_{j=2}^d(1+a\sigma_j)$, so that $N_n=N(a_n)$. The estimates allow
+zero singular values, and for $d=1$ the product is empty.
 
-\paragraph{An upper bound on the mass of an angular cap.}
-Let $G$ be standard Gaussian and $U=BG/\|BG\|$. For a unit vector $v$
-write $\theta(U,v)=\arccos|U^\top v|$. For $t>0$ we claim
+\paragraph{An upper bound for the mass of an angular cap.}
+Let $G$ be standard Gaussian and $U=BG/\|BG\|$. For a unit vector $v$ write
+$\theta(U,v)=\arccos|U^\top v|$ for the acute angle between $U$ and the
+line through $v$. We claim that, for $t>0$,
 \begin{equation}\label{eq:spectral-cap}
- \sup_v\Pr\{\theta(U,v)\le t\}\le C_d/N(1/t).
+ \sup_v\Pp\{\theta(U,v)\le t\}\le C_d/N(1/t).
 \end{equation}
-Let $\Pi$ be projection onto $v^\perp$. On this event
-$\|\Pi B(G/\|G\|)\|\le t$, since $\|B\|_{\rm op}=1$. The $j$th
-singular value of $\Pi B$ is at least $\sigma_{j+1}$ by rank-one
-interlacing, applied to $B^\top B-B^\top vv^\top B$. In its right
-singular basis $G/\|G\|$ is uniform on the sphere. Keep the first $k$
-coordinates for which $\sigma_{j+1}>2\sqrt d\,t$. Their absolute
-values must be at most $t/\sigma_{j+1}$. This box lies in the
-$k$-ball of radius $1/2$. There the coordinate density, proportional
-to $(1-\|x\|^2)^{(d-k-2)/2}$ for $1\le k\le d-1$, is bounded by
-a dimension-dependent constant. Integration gives
-$C_d\prod_{j=1}^k t/\sigma_{j+1}$. The omitted factors
-$1+\sigma_{j+1}/t$ are bounded by $1+2\sqrt d$. The trivial bound one
-handles $k=0$. This proves \eqref{eq:spectral-cap}.
+Let $\Pi$ be the orthogonal projection onto $v^\perp$. On the event
+$\{\theta(U,v)\le t\}$ we have $\|\Pi BG\|\le t\|BG\|$, and hence
+$\|\Pi B(G/\|G\|)\|\le t$, because $\|B\|_{\rm op}=1$. By rank-one
+interlacing, applied to $(\Pi B)^\top\Pi B=B^\top B-B^\top vv^\top B$, the
+$j$th singular value of $\Pi B$ is at least $\sigma_{j+1}$. In the right
+singular basis of $\Pi B$, the vector $G/\|G\|$ is uniform on the sphere.
+Let $k$ be the number of indices $j$ with $\sigma_{j+1}>2\sqrt d\,t$; on the
+event above, the first $k$ coordinates $y_j$ of $G/\|G\|$ in this basis
+satisfy $|y_j|\le t/\sigma_{j+1}$. This box lies in the $k$-dimensional ball
+of radius $1/2$, where the joint density of the first $k$ coordinates, which
+is proportional to $(1-\|y\|^2)^{(d-k-2)/2}$ for $1\le k\le d-1$, is bounded
+by a constant depending only on $d$. Integrating gives the bound
+$C_d\prod_{j=1}^k t/\sigma_{j+1}$. The omitted factors $1+\sigma_{j+1}/t$,
+$j>k$, are at most $1+2\sqrt d$, and for $k=0$ the trivial bound one
+suffices. This proves \eqref{eq:spectral-cap}.
 
-For independent directions $U,U'$, write $\theta=\theta(U,U')$ and let
-$m$ be the shorter reduced prefix length. By \eqref{eq:angular-hyper}
-the overlap is bounded in conditional expectation by $e^{-\theta^2(\log m)/4}$.
-Integrating \eqref{eq:spectral-cap} against $2x e^{-x^2}dx$ at
-$t=2x/\sqrt{\log m}$ gives $C_d/N(\sqrt{\log m})$ since
-$N(a)/N(a/y)\le\max(1,y)^{d-1}$. After dropping the first
-$\sqrt n$ positions, $\sqrt{\log m}$ is comparable to $a_n$ and the
-distinguished-key error from Section~\ref{sec:growing-proof} is
-polynomially small, uniformly in $B$ and $H_n$. The diagonal and early
+For two independent directions $U,U'$, write $\theta=\theta(U,U')$, let
+$m$ be the shorter of the two reduced prefix lengths, and put
+$L=\log m$. By the overlap bound $m^{-(1-s)/(1+s)}$ of
+Section~\ref{sec:angle}, with $s=\cos\theta$, and by
+$(1-s)/(1+s)=\tan^2(\theta/2)\ge\theta^2/4$, the conditional expectation of
+the overlap is at most $e^{-\theta^2L/4}$. Since
+$e^{-\theta^2L/4}=\int_0^\infty 2xe^{-x^2}\,\ind\{\theta\le2x/\sqrt L\}\,dx$,
+applying \eqref{eq:spectral-cap} with $t=2x/\sqrt L$ gives the bound
+$C_d/N(\sqrt L)$, because $N(a)/N(a/y)\le\max(1,y)^{d-1}$. Once the first
+$\sqrt n$ positions are dropped, $\sqrt{\log m}$ is comparable to
+$a_n$, and the distinguished-key error from Section~\ref{sec:growing-proof}
+is polynomially small, uniformly in $B$ and $H_n$. The diagonal and early
 pairs also have polynomially small total weight. Since
-$N(a_n)\le(1+a_n)^{d-1}$, this proves the all-strength upper bound.
+$N(a_n)\le(1+a_n)^{d-1}$, these polynomially small errors are negligible
+relative to $1/N(a_n)$, which proves the upper bound for every strength.
 
-Below freezing, restrict both radii to $\|BG\|\ge R=(1-\delta)a_n/H_n$,
-with fixed $0<\delta<1/4$. On this event $\|G\|\ge R$. For
-$\eta=(1+R^2)^{-1}$ the standard Gaussian density there is bounded
-by $\eta^{-d/2}e^{-(1-\eta)R^2/2}$ times the density of
-$\mathcal N(0,I_d/\eta)$. Scalar dilation preserves the direction of
-$BG$. Thus a direction restricted by the radial event costs at most
-$C_d(1+R)^d e^{-R^2/2}$ times its unrestricted direction measure.
-Applying this twice preserves the cap factor. As in
-\eqref{eq:meso-upper}, discard the first $n^{1-\xi}$ positions with
-small fixed $\xi>0$. If either radius is below $R$, its reduced row
-satisfies \eqref{eq:diffuse}, giving polynomially small overlap. Hence
+Below the freezing scale we restrict both query radii to
+$\|BG\|\ge R=(1-\delta)a_n/H_n$, with a fixed $0<\delta<1/4$. On this event
+$\|G\|\ge R$. For $\eta=(1+R^2)^{-1}$, the standard Gaussian density on
+$\{\|G\|\ge R\}$ is bounded by $\eta^{-d/2}e^{-(1-\eta)R^2/2}$ times the
+density of $\mathcal N(0,I_d/\eta)$, and a scalar dilation does not change
+the direction of $BG$. Since
+$\eta^{-d/2}e^{-(1-\eta)R^2/2}=(1+R^2)^{d/2}e^{-R^2/2}e^{R^2/(2(1+R^2))}
+\le e^{1/2}(1+R)^de^{-R^2/2}$, restricting to the radial event multiplies
+the measure of any set of directions by at most $C_d(1+R)^d e^{-R^2/2}$.
+Applying this to both queries preserves the cap factor. As in
+\eqref{eq:meso-upper}, we discard the first $n^{1-\xi}$ positions for a
+small fixed $\xi>0$; if either radius is below $R$, the reduced row of that
+query satisfies \eqref{eq:diffuse}, which makes the overlap polynomially
+small. Hence
 \[
  \E P_n\le O(n^{-\kappa})+
  \frac{\exp[-2(1-\delta)^2T_n+O_d(\log(1+T_n))]}{N(a_n)}.
 \]
 
 \paragraph{A small common set of keys.}
-In the right singular basis, select late queries ($i\ge n/2$) with
-$b\le G_{i,1}\le b+1/(1+b)$ and $|G_{i,j}|\le1$ for $j\ge2$. Use
-$b=\max(1,(1+\delta)a_n/H_n)$, with $b=1$ for hardmax. Their
-probability $p_b$ satisfies $\log p_b=-b^2/2+O_d(\log(1+b))$ by
-integrating the normal density on the indicated interval.
-In the left singular basis their directions belong to
+In the right singular basis, select the late queries ($i\ge n/2$) with
+$b\le G_{i,1}\le b+1/(1+b)$ and $|G_{i,j}|\le1$ for $j\ge2$, where
+$b=\max(1,(1+\delta)a_n/H_n)$ for softmax and $b=1$ for hardmax.
+Integrating the normal density over these intervals shows that their
+probability $p_b$ satisfies $\log p_b=-b^2/2+O_d(\log(1+b))$. In the left
+singular basis, their directions belong to
 \[
- \mathcal U=\{(1,y)/\|(1,y)\|:\ |y_j|\le\sigma_j,\ 2\le j\le d\}.
+ \mathcal U=\{(1,y)/\|(1,y)\|:\ |y_j|\le\sigma_j,\ 2\le j\le d\},
 \]
-They have score norm at least $(1+\delta)a_n$ for finite $H_n$.
-For $z=z_n=\Phi^{-1}(1-1/n)$, a rectangular grid of mesh $1/z$
-covers $\mathcal U$ by $O_d(N(z))$ caps of angular radius $L_d/z$.
-Normalization is Lipschitz on these graph coordinates since
-$\|(1,y)\|\ge1$.
+and for finite $H_n$ they have score norm at least $(1+\delta)a_n$. Let
+$z=z_n=\Phi^{-1}(1-1/n)$. A rectangular grid of mesh $1/z$ in the
+coordinates $y$ covers $\mathcal U$ by $O_d(N(z))$ caps of angular radius
+$L_d/z$, because the normalization map is Lipschitz on these coordinates,
+where $\|(1,y)\|\ge1$.
 
-Let $\mathcal J$ contain every key with projection at least $z-K/z$
-along some direction in $\mathcal U$. A single net cap contributes
-at most $C_{K,d}$ keys in expectation. In fact decompose a fresh key
-along its cap center as $(S,X_\perp)$ with independent Gaussian
-components. Its projection anywhere in the cap is at most
-$S_++L_d\|X_\perp\|/z$ for large $n$. Set $D=K+L_d\|X_\perp\|$.
-If $D\le z^2/2$, exceeding the cutoff requires $S\ge z-D/z$,
-whose probability is at most $C e^D\,\overline\Phi(z)$ by Mills'
-inequality. Now $\E e^D<\infty$ and $\Pr(D>z^2/2)=O(e^{-c_d z^4})$.
-Since $n\overline\Phi(z)=1$ and $z/a_n\to1$, summing over the grid
-gives $\E|\mathcal J|\le C_{K,d}N(a_n)$.
+Let $\mathcal J$ be the set of keys whose projection along some direction
+in $\mathcal U$ is at least $z-K/z$. A single cap of the net contributes at
+most $C_{K,d}$ keys in expectation. To see this, decompose a fresh key along
+the center of the cap as $(S,X_\perp)$, with independent Gaussian
+components. For large $n$, its projection on any direction in the cap is at
+most $S_++L_d\|X_\perp\|/z$. Put $K'=K+L_d\|X_\perp\|$. If $K'\le z^2/2$,
+exceeding the cutoff requires $S\ge z-K'/z$, which by Mills' inequality has
+probability at most $Ce^{K'}\,\overline\Phi(z)$. Moreover
+$\E e^{K'}<\infty$ and $\Pp(K'>z^2/2)=O(e^{-c_d z^4})$. Since
+$n\overline\Phi(z)=1$ and $z/a_n\to1$, summing over the grid gives
+$\E|\mathcal J|\le C_{K,d}N(a_n)$.
 
-There are $(1/2+o_{\mathbb P}(1))np_b$ qualifying late queries because
-$np_b\to\infty$. Conditional on such a query, the concentrated-row
-estimate for the reduced prefix puts at least half its weight in
-$\mathcal J$ with arbitrarily high probability by choosing $K$ large.
-Hardmax obeys the same estimate by its maximum projection. The expected
-number of qualifying rows with distinguished mass above $1/4$ is
-$O(n^{1-\kappa})=o(np_b)$. Markov's inequality for the two bad counts
-and for $|\mathcal J|$ gives, with any prescribed high probability,
+Since $np_b\to\infty$, there are $(1/2+o_{\mathbb P}(1))np_b$ qualifying
+late queries. Conditional on such a query, the concentrated-row estimate for
+the reduced prefix shows that, with probability arbitrarily close to one
+for $K$ large, at least half of the weight of the row lies on
+$\mathcal J$; hardmax satisfies the same estimate because it selects the
+maximal projection. The expected number of qualifying rows in which the
+distinguished keys carry mass above $1/4$ is $O(n^{1-\kappa})=o(np_b)$.
+Markov's inequality for these two bad counts and for $|\mathcal J|$ gives,
+with any prescribed probability close to one,
 \[
  \sum_{j\in\mathcal J}p_j\ge c p_b,\qquad
  \sum_jp_j^2\ge \frac{(\sum_{j\in\mathcal J}p_j)^2}{|\mathcal J|}
                    \ge c'\,p_b^2/N(a_n).
 \]
-This argument uses no independence between the selected rows and the
-number of keys. At $H_n\ge h a_n$, $p_b$ is bounded below in terms of
-$h,\delta,d$. Below freezing, $\log p_b=-(1+\delta)^2T_n+
-O_d(\log(1+T_n))$. A fixed success probability gives the expectation
-lower bounds. The polynomial remainder in the upper bound is negligible
-because $T_n=o(\log n)$ and $N(a_n)\le(1+a_n)^{d-1}$. Markov's
-inequality transfers that bound to probability at slack $e^{\eta T_n}$
-for each $\eta>0$. For $P_n$ itself use its conditional law
-$\|p\|^2\chi^2_1$, which preserves tightness and the logarithmic rate.
-Taking $\delta\downarrow0$ after $n\to\infty$ proves the pooled-risk bounds.
+This argument requires no independence between the events for different
+rows, or between these events and $|\mathcal J|$. For $H_n\ge ha_n$, $p_b$
+is bounded below in terms of $h$, $\delta$ and $d$; below the freezing
+scale, $\log p_b=-(1+\delta)^2T_n+O_d(\log(1+T_n))$. A fixed success
+probability gives the lower bounds in expectation. In the upper bound, the
+polynomially small remainder is negligible because $T_n=o(\log n)$ and
+$N(a_n)\le(1+a_n)^{d-1}$, and Markov's inequality transfers that bound to
+probability at the cost of a factor $e^{\eta T_n}$, for any $\eta>0$. For
+$P_n$ itself we use its conditional law $\|p\|^2\chi^2_1$, which preserves
+tightness and the logarithmic rate. Letting $\delta\downarrow0$ after
+$n\to\infty$ proves the bounds on the pooled risk.
 
 \paragraph{Concentration of the average squared row output.}
-With Gaussian marks, conditional variance and Jensen's inequality as in
-Section~\ref{sec:growing-proof} give
-$2(\E P_n)^2\le\operatorname{Var}(Q_n)$ and
-$\E\operatorname{Var}_Z(Q_n)\le2\E P_n$. The lower bound proves
-necessity by taking any subsequence with bounded $a_n\sigma_{2,n}$.
-For sufficiency suppose $a_n\sigma_{2,n}\to\infty$. Then $N(a_n)\to\infty$
-and it suffices to control $D_n=n^{-1}\sum_i\rho(w_i)$. For exact
-hardmax $D_n=1$. For softmax take a subsequence along which all
-singular values converge to $\sigma_j^\circ$ and $H_n/a_n\to c\in[h,\infty]$.
-In right singular coordinates couple a query by a single standard
-Gaussian $G$. At any positive prefix fraction, the reduced row has
-$t/a_m\to cR$ with $R=\|\operatorname{diag}(\sigma^\circ)G\|>0$ a.s.
-The single-row limit then gives $\E D_n\to\E(1-1/(cR))_+$, interpreted
-as one at $c=\infty$. At that endpoint $0\le D_n\le1$ already gives
-vanishing variance.
+With Gaussian marks, the arguments of Section~\ref{sec:growing-proof},
+based on conditional variances and Jensen's inequality, give
+\[
+ 2(\E P_n)^2\le\operatorname{Var}(Q_n),\qquad
+ \E\operatorname{Var}_Z(Q_n)\le2\E P_n .
+\]
+The first inequality and the lower bound on $\E P_n$ prove necessity: along any subsequence on which
+$a_n\sigma_{2,n}$ stays bounded, $N_n$ stays bounded and
+$\operatorname{Var}(Q_n)$ is bounded away from zero. For sufficiency,
+suppose that $a_n\sigma_{2,n}\to\infty$. Then $N(a_n)\to\infty$, so by the
+second inequality it suffices to show that the variance of
+$\bar\rho_n=n^{-1}\sum_i\rho(w_i)$ tends to zero. For exact hardmax
+$\bar\rho_n=1$. For softmax, pass to a subsequence along which all singular
+values converge, to $\sigma_j^\circ$ say, and $H_n/a_n\to c\in[h,\infty]$.
+Couple each query to a single standard Gaussian vector $G$ in right singular
+coordinates. At any positive prefix fraction the reduced row then has
+$t/a_m\to cR$ with $R=\|\operatorname{diag}(\sigma^\circ)G\|>0$ almost
+surely, and the single-row limit gives $\E\bar\rho_n\to\E(1-1/(cR))_+$,
+interpreted as one for $c=\infty$. In that case $0\le\bar\rho_n\le1$ already
+forces the variance to vanish.
 
 For finite $c$, consider distinct rows with positive limiting prefix
-fractions. We compare their product of participations to that from
-independent reduced key lists conditional on the two queries. Where
-either limiting $cR\le1$, its expected participation tends to zero.
-The probability of a query with $1<cR<1+2\delta$ tends to zero with
-$\delta$ since $R$ has a continuous law. On the remaining supercritical
-rows, truncation below $u=z_n-K/z_n$ changes the expected product by
-arbitrarily little for fixed $\delta$ and sufficiently large $K$, by the
-concentrated-row estimate. These statements also hold for independent
-lists. For a common key let $p=\overline\Phi(u)$ and let $p_{12}$ be
-the probability of a double exceedance given the angle $\theta$.
-The Gaussian sum bound and Mills' inequality give
+fractions, and compare the product of their participations with the same
+product computed from independent reduced key lists, conditional on the two
+queries. If either limiting value $cR$ is at most one, the expected
+participation of that row tends to zero. Since $R$ has a continuous law,
+the probability of a query with $1<cR<1+2\delta$ tends to zero with
+$\delta$. For the remaining supercritical rows, the concentrated-row
+estimate shows that truncating the projections below $\zeta_K=z_n-K/z_n$
+changes the expected product arbitrarily little, for fixed $\delta$ and
+sufficiently large $K$. These statements hold for independent lists as
+well. For a common key let $\bar p=\overline\Phi(\zeta_K)$, and let
+$\bar p_{12}$ be the probability of a double exceedance given the angle
+$\theta$ between the two query directions. The Gaussian bound for the sum
+of the two projections and Mills' inequality give
 \[
- n p_{12}\le n\,\overline\Phi\!\left(u\sqrt{2/(1+|\cos\theta|)}\right)
+ n\bar p_{12}\le n\,\overline\Phi\!\left(\zeta_K\sqrt{2/(1+|\cos\theta|)}\right)
        \le C_K e^{-c_0 a_n^2\theta^2}.
 \]
-Indeed $n\overline\Phi(z_n)=1$, $z_n^2-u^2=O_K(1)$, and
+Indeed, $n\overline\Phi(z_n)=1$, $z_n^2-\zeta_K^2=O_K(1)$, and
 $(1-|\cos\theta|)/(1+|\cos\theta|)\ge\theta^2/4$ for the acute angle.
-Integrating the cap bound as above gives $\E[n p_{12}]\le C_{K,d}/N(a_n)$.
-The joint truncated lists differ from independent lists in total
-variation by at most $C n(p^2+p_{12})$ conditional on the queries,
-as proved in the fixed-rank argument. Its expectation tends to zero.
-Letting the truncation errors vanish therefore factors the product in
-expectation, since the queries are independent. Averaging over row pairs
-(early and coincident pairs have vanishing contribution) gives
-$\operatorname{Var}(D_n)\to0$. Every subsequence has a further one of
-the above form. This proves the variance assertion in Theorem~\ref{thm:spectrum}.
+Integrating the cap bound as above gives
+$\E[n\bar p_{12}]\le C_{K,d}/N(a_n)$. Conditional on the queries, the joint
+truncated lists differ from independent lists by at most
+$Cn(\bar p^2+\bar p_{12})$ in total variation, as in the fixed-rank
+argument, and the expectation of this bound tends to zero. Letting the
+truncation errors vanish therefore factors the product in expectation,
+because the queries are independent. Averaging over pairs of rows, among
+which early and coincident pairs have vanishing weight, gives
+$\operatorname{Var}(\bar\rho_n)\to0$. Since every subsequence has a further
+subsequence of the above form, this proves the variance assertion of
+Theorem~\ref{thm:spectrum}.
 
 \subsection{The planar transition for two nested prefixes}\label{sec:prefix-proof}
 
-First fix the two query directions. After removal of their own keys,
-the shorter and longer lists have lengths $m,k$ with $m/n\to\alpha$,
-$k/n\to\beta$, $0<\alpha\le\beta\le1$. They share all $m$ keys. Each
-shared pair of projections $(S,S')$ is bivariate standard normal with
-correlation $\rho_n$. Suppose $\rho_n\to1$ and
-$z_n\sqrt{1-\rho_n^2}\to s<\infty$. Write $z=z_n$ and
+We first fix the two query directions. After the removal of their own
+keys, the shorter and the longer list have lengths $m$ and $k$ with
+$m/n\to\alpha$, $k/n\to\beta$ and $0<\alpha\le\beta\le1$; the two lists share
+all $m$ keys of the shorter one. Each shared pair of projections $(S,S')$
+is bivariate standard normal with correlation $\varrho_n$. Suppose that
+$\varrho_n\to1$ and $z_n\sqrt{1-\varrho_n^2}\to s<\infty$. Write $z=z_n$ and
 $u_n(x)=z+x/z$. Given $S=u_n(x)$, the rescaled second projection
-$z(S'-z)$ tends in law to $x+W$, with $W=sZ-s^2/2$,
-$Z\sim\mathcal N(0,1)$. This uses $z^2(1-\rho_n)\to s^2/2$.
+$z(S'-z)$ converges in law to $x+W$, where $W=sZ-s^2/2$ and
+$Z\sim\mathcal N(0,1)$; this uses $z^2(1-\varrho_n)\to s^2/2$.
 
-Let $F_n^{(2)}$ be the joint CDF of this Gaussian pair. For $x_n\to x$,
-$y_n\to y$, the union of the two tails satisfies
+Let $F_n^{(2)}$ be the joint distribution function of this Gaussian pair.
+For $x_n\to x$ and $y_n\to y$, the probability of the union of the two tails
+satisfies
 \begin{equation}\label{eq:union-limit}
  n[1-F_n^{(2)}(u_n(x_n),u_n(y_n))]
    \longrightarrow e^{-x}L_s(y-x),\qquad
- L_s(w)=\E\max(1,e^{W-w}).
+ L_s(w)=\E\max(1,e^{W'-w}),
 \end{equation}
-Indeed $n\phi(u_n(t))/z\to e^{-t}$ and is bounded by $C e^{-t}$ on
-every half-line bounded below. Integrate the conditional exceedance
-over $t\ge x_n$ to get the limiting intersection. The two marginal tail
-limits are $e^{-x}$ and $e^{-y}$. Since $\E e^W=1$, subtracting the
-intersection gives $\int e^{-t}\Pr(t>x\text{ or }t+W>y)\,dt
-=e^{-x}L_s(y-x)$. This proof includes $s=0$ by ignoring the single
-boundary value of $t$. This is the bivariate Gaussian extreme-value
-limit of H\"usler and Reiss~\cite{husler}.
+where $W'$ has the same law as $W$.
+Indeed, $n\phi(u_n(t))/z\to e^{-t}$, with the bound $Ce^{-t}$ on every
+half-line that is bounded below, so integrating the conditional exceedance
+probability over $t\ge x_n$ gives the limit of the intersection,
+$\int_x^\infty e^{-t}\Pp(t+W>y)\,dt$. The two marginal tails have limits
+$e^{-x}$ and $e^{-y}$. Since $\E e^W=1$, adding the marginals and
+subtracting the intersection gives
+$\int e^{-t}\Pp(t>x\text{ or }t+W>y)\,dt=e^{-x}L_s(y-x)$. The argument
+includes $s=0$, where one ignores the single boundary value of $t$. This is
+the bivariate Gaussian extreme-value limit of H\"usler and
+Reiss~\cite{husler}.
 
-Condition on the winning projection $M$ of the first $m$ keys and on
-its second projection $Y=\rho_n M+\sqrt{1-\rho_n^2}\,Z$. The remaining
-$m-1$ shared projections have first component truncated at $M$.
-The probability that the same key wins the other row is therefore
+Condition on the winning projection $M$ in the shorter list and on the
+second projection $Y=\varrho_nM+\sqrt{1-\varrho_n^2}\,Z$ of the same key.
+The remaining $m-1$ shared keys have first projections conditioned to lie
+below $M$, so the probability that the same key also wins the longer list
+is exactly
 \[
  \E\left[\left(\frac{F_n^{(2)}(M,Y)}{\Phi(M)}\right)^{m-1}
                          \Phi(Y)^{k-m}\right].
 \]
-Couple $M=\Phi^{-1}(U^{1/m})$ using one uniform $U$ independent of $Z$.
-Then $z(M-z)\to X$ almost surely, where $e^{-X}$ is exponential with
-rate $\alpha$, and $z(Y-z)\to X+W$. The bounded integrand converges by
-\eqref{eq:union-limit} to
-$\exp[-e^{-X}\{\alpha(L_s(W)-1)+(\beta-\alpha)e^{-W}\}]$.
-Integrating over $X$ gives
-$\E\{1/[L_s(W)+(q^{-1}-1)e^{-W}]\}$ with $q=\alpha/\beta$.
-Gaussian tilting gives
-$L_s(W)=\Phi(Z)+e^{-W}\Phi(s-Z)$, including $s=0$ by continuity.
-This proves \eqref{eq:prefix-concurrence}. When $\rho_n\to-1$,
-both maxima exceed $z-K/z$ with probability tending to one as
-$K\to\infty$ after $n\to\infty$. For each fixed $K$,
-$n\Pr\{S+S'\ge2(z-K/z)\}\to0$, so the common-winner probability vanishes.
+Couple $M=\Phi^{-1}(\omega^{1/m})$ to a single uniform variable $\omega$
+independent of $Z$. Then $z(M-z)\to\Gamma$ almost surely, where
+$e^{-\Gamma}$ is exponential with rate $\alpha$, and $z(Y-z)\to\Gamma+W$.
+By \eqref{eq:union-limit}, the bounded integrand converges to
+$\exp[-e^{-\Gamma}\{\alpha(L_s(W)-1)+(\beta-\alpha)e^{-W}\}]$, where $L_s$ is
+evaluated at the realized value $W$. Integrating over $\Gamma$ gives
+$\E\{1/[L_s(W)+(q^{-1}-1)e^{-W}]\}$ with $q=\alpha/\beta$, and Gaussian
+tilting gives $L_s(W)=\Phi(Z)+e^{-W}\Phi(s-Z)$, including the case $s=0$ by
+continuity. This proves \eqref{eq:prefix-concurrence}. If instead
+$\varrho_n\to-1$, both maxima exceed $z-K/z$ with probability tending to one
+as $K\to\infty$ after $n\to\infty$, while for each fixed $K$,
+$n\Pp\{S+S'\ge2(z-K/z)\}\to0$; hence the probability of a common winner
+vanishes.
 
-For a planar query $(G_1,G_2)$ the leading sign is independent of its
-slope $G_2/G_1$, which is standard Cauchy. Conditional on equal signs,
-the angular difference of two queries is the difference of
-$\arctan(\varepsilon_n G_2/G_1)$ for the two slopes. Thus
-$z_n\sqrt{1-\rho_n^2}\to\lambda|D|$ almost surely, where the slope
-difference $D$ has Cauchy scale two. Opposite signs yield
-$\rho_n\to-1$. Average the preceding bounded probabilities over the
-queries and over two independent uniform row indices. Removing their
-distinguished keys costs $o(1)$ by the earlier bound on any positive
-prefix fraction. Coincident and early row pairs have vanishing total
-contribution after sending the prefix-fraction cutoff to zero.
-Full attention has $q=1$. For causal attention the ratio of the lesser
-to the greater of two independent uniform times is uniform on $(0,1)$.
-The identity $\E P_n=\Pr\{\text{two sampled rows select the same key}\}$
-now gives both limits.
+For a planar query $(G_1,G_2)$, the sign of the leading coordinate is
+independent of the slope $G_2/G_1$, which is standard Cauchy. Conditional
+on equal signs, the angle between two query directions is the difference
+of the values of $\arctan(\varepsilon_nG_2/G_1)$ for the two slopes. Thus
+$z_n\sqrt{1-\varrho_n^2}\to\lambda|D|$ almost surely, where $D$, the
+difference of the two slopes, is Cauchy with scale two; opposite signs give
+$\varrho_n\to-1$. We now average the preceding bounded probabilities over
+the queries and over two independent uniform row indices. By the earlier
+bound on any positive prefix fraction, removing the distinguished keys
+costs $o(1)$, and the coincident and early pairs of rows have vanishing
+total contribution once the cutoff on the prefix fraction is sent to zero.
+Full attention has $q=1$. For causal attention, the ratio of the smaller to
+the larger of two independent uniform times is uniform on $(0,1)$. The
+identity $\E P_n=\Pp\{\text{two sampled rows select the same key}\}$ now
+gives both limits.
 
-For softmax with $H_n/a_n\to\infty$, $\|B_nG_i\|\ge|G_{i,1}|$.
-For a positive prefix fraction the reduced row has expected
-participation tending to one by \eqref{eq:stein-growing} and dominated
-convergence. Distinguished-key removal preserves this limit. Conditional
-on the scores, its squared output difference from hardmax is at most
-$2(1-\rho(w_i))$. Jensen's inequality and the uniform Gaussian second
-moments transfer the expected pooled risks. Finally $K_0(q)=q$,
-$0<K_s(q)\le1$, and $K_s(q)<K_s(1)$ for $q<1$. Bounded convergence
-gives continuity. Applying Theorem~\ref{thm:spectrum} at
-$\varepsilon_n=\lambda/a_n$ for all sufficiently large $n$ gives the
-two large-$\lambda$ orders with constants independent of $\lambda$.
+For softmax with $H_n/a_n\to\infty$, note that $\|B_nG_i\|\ge|G_{i,1}|$.
+For a positive prefix fraction, the reduced row therefore has expected
+participation tending to one, by \eqref{eq:stein-growing} and dominated
+convergence, and removing the distinguished keys preserves this limit.
+Conditional on the scores, the squared difference between the output of
+the row and its hardmax output is at most $2(1-\rho(w_i))$, so Jensen's
+inequality and the uniform Gaussian second moments transfer the limits of
+the expected pooled risks. Finally, $K_0(q)=q$, $0<K_s(q)\le1$, and
+$K_s(q)<K_s(1)$ for $q<1$; bounded convergence gives continuity. Applying
+Theorem~\ref{thm:spectrum} with $\varepsilon_n=\lambda/a_n$ for all
+sufficiently large $n$ gives the two orders for large $\lambda$, with
+constants independent of $\lambda$.
 
-As a numerical check on the unequal-prefix calculation, we simulated
-32,768 independent limiting Poisson fields at $s=1.5$. For $q=0.4,1$
-the common-winner frequencies were $0.2064,0.3725$ (Monte Carlo standard
-errors $0.0022,0.0027$), and \eqref{eq:prefix-concurrence} gives
-$0.2076,0.3776$. The sampler keeps the union of points for which either
-coordinate exceeds $-\log 48$. Failing to see a prefix maximum above
-this cutoff has probability at most $e^{-48q}+e^{-48}$.
+As a numerical check of the unequal-prefix calculation, we simulated 32,768
+independent limiting Poisson fields at $s=1.5$. For $q=0.4$ and $q=1$ the
+observed frequencies of a common winner were $0.2064$ and $0.3725$ (Monte
+Carlo standard errors $0.0022$ and $0.0027$), while
+\eqref{eq:prefix-concurrence} gives $0.2076$ and $0.3776$. The sampler keeps
+all points for which either coordinate exceeds $-\log48$; the probability
+of missing a prefix maximum above this cutoff is at most
+$e^{-48q}+e^{-48}$.

@@ -1,161 +1,172 @@
 \section{When the score strength grows with context length}
 \label{sec:growing-results}
 
-Write $a_n=\sqrt{2\log n}$ and fix a score matrix $B$ with
-$\|B\|_{\mathrm{op}}=1$ and rank $r\ge1$. Use $A_n=H_nB$,
-where $H_n\ge0$ is deterministic. In a causal forward pass all prefixes
-use the same $A_n$. In the independent-value model of
-Theorem~\ref{thm:marked}, let $M_n=n^{-1}\sum_i|Y_i|$ and retain
-$Q_n=n^{-1}\sum_iY_i^2$ and $P_n=(n^{-1}\sum_iY_i)^2$.
-The token consists of the score coordinates $G_i$ and one independent
-scalar Gaussian value $Z_i$. Its population output is zero.
-We call a row concentrated, or frozen, when a bounded number of keys
-carries a positive fraction of its weight at large $n$.
-We use $\Theta_{\mathbb P}$ when both a positive ratio and its reciprocal
-are tight. Constants in this section can depend on $B$ and its fixed dimension.
+The fixed-$H$ exponents of Section~1 depend on the score matrix only through
+its operator norm. Its rank appears once the score strength grows with the
+context length. Throughout this section we write $a_n=\sqrt{2\log n}$, fix a
+score matrix $B$ with $\|B\|_{\mathrm{op}}=1$ and rank $r\ge1$, and use
+$A_n=H_nB$ with a deterministic $H_n\ge0$; in a causal forward pass all
+prefixes share the same $A_n$. We work with the marked head of
+Theorem~\ref{thm:marked}, whose tokens consist of score coordinates $G_i$
+and an independent standard Gaussian scalar value $Z_i$, so that the
+population output is zero. Besides $Q_n=n^{-1}\sum_iY_i^2$ and
+$P_n=(n^{-1}\sum_iY_i)^2$, we consider $M_n=n^{-1}\sum_i|Y_i|$. A row is
+\emph{concentrated}, or \emph{frozen}, if for large $n$ a bounded number of
+keys carries a positive fraction of its weight. We write
+$Y_n=\Theta_{\mathbb P}(x_n)$ when both $Y_n/x_n$ and $x_n/Y_n$ are tight,
+and constants may depend on $B$ and on the fixed dimension.
 
 \begin{theorem}[Growing strength and the rank of the score map]\label{thm:growing}
-The following conclusions hold for full and causal attention.
+The following conclusions hold for both full and causal attention.
 \begin{enumerate}
-\item Suppose $H_n\to\infty$ and $H_n=o(a_n)$. Set $T_n=\log n/H_n^2$.
-Then
+\item Suppose that $H_n\to\infty$ and $H_n=o(a_n)$, and set
+$T_n=\log n/H_n^2$. Then
 \[
  \frac{1}{T_n}\bigl(\log\E M_n,\ \log\E Q_n,\
                 \log(a_n^{r-1}\E P_n)\bigr)\ \longrightarrow\ (-1,-1,-2).
 \]
-The same convergence holds in probability with $M_n,Q_n,P_n$ in place of
-their expectations.
+The same convergence holds in probability when $M_n,Q_n,P_n$ replace their
+expectations.
 \item If $\liminf H_n/a_n>0$, then
 \[
   \E P_n=\Theta(a_n^{-(r-1)}),\qquad
   P_n=\Theta_{\mathbb P}(a_n^{-(r-1)}),\qquad Q_n=\Theta_{\mathbb P}(1).
 \]
-For any $H_n/a_n\to c\in[0,\infty]$,
+If moreover $r=1$, then $\liminf\operatorname{Var}(Q_n)>0$.
+\item If $H_n/a_n\to c\in[0,\infty]$, then
 \[
  \E Q_n\longrightarrow q_c(B),\qquad
  q_c(B)=\E\left(1-\frac{1}{c\|BG\|}\right)_+
  \quad(0<c<\infty),\quad G\sim\mathcal N(0,I_d),
 \]
-with $q_0(B)=0$ and $q_\infty(B)=1$.
-If $r\ge2$, then $Q_n\to q_c(B)$ also in $L^2$.
-For $r=1$ and $\liminf H_n/a_n>0$, one has
-$\liminf\operatorname{Var}(Q_n)>0$.
+with $q_0(B)=0$ and $q_\infty(B)=1$. If $r\ge2$, then also
+$Q_n\to q_c(B)$ in $L^2$.
 \end{enumerate}
 \end{theorem}
 
-For example, $H_n^2=\log n/(\lambda\log\log n)$ with $\lambda>0$
-gives $Q_n=(\log n)^{-\lambda+o_{\mathbb P}(1)}$ and
-$P_n=(\log n)^{-2\lambda-(r-1)/2+o_{\mathbb P}(1)}$.
-An extra direction of the score map improves the logarithmic exponent
-of the squared pooled mean by $1/2$. The fixed-$H$ power laws do not
-control this change of limits. The following consistency criteria also
-cover strength sequences without a limit:
+For example, $H_n^2=\log n/(\lambda\log\log n)$ with $\lambda>0$ gives
+$Q_n=(\log n)^{-\lambda+o_{\mathbb P}(1)}$ and
+$P_n=(\log n)^{-2\lambda-(r-1)/2+o_{\mathbb P}(1)}$: each additional
+direction of the score map improves the logarithmic exponent of the squared
+pooled mean by $1/2$, an effect that the fixed-$H$ power laws cannot see.
+The theorem also yields consistency criteria that apply to strength
+sequences without a limit.
 \begin{itemize}
-\item For every rank, $\E Q_n\to0$ exactly when $H_n=o(a_n)$.
-\item For $r=1$, $\E P_n\to0$ exactly when $H_n=o(a_n)$.
-For $r\ge2$, $\E P_n\to0$ for every $H_n$, uniformly at rate
-$O_B((1+\log n)^{-(r-1)/2})$ as an upper bound.
+\item For every rank, $\E Q_n\to0$ if and only if $H_n=o(a_n)$.
+\item For $r=1$, $\E P_n\to0$ if and only if $H_n=o(a_n)$. For $r\ge2$, by
+contrast, $\E P_n\to0$ for every sequence $H_n$, with the uniform upper
+bound $\E P_n=O_B((1+\log n)^{-(r-1)/2})$.
 \end{itemize}
-Indeed $P_n\le Q_n$, and a subsequence with $H_n/a_n$ bounded away
-from zero satisfies part 2. The uniform upper bound for $r\ge2$
-follows from the two-query estimate in Section~\ref{sec:angle}.
-All these criteria hold for convergence in probability as well,
-since the Gaussian fourth moments of the outputs are bounded uniformly.
-For rank one the two orders of limits consequently differ:
-at any fixed strength the pooled risk tends to zero, while taking
-hardmax at each length first gives the positive limits below.
+The criteria for $\E Q_n$ and for rank one follow from
+Theorem~\ref{thm:growing}, since $P_n\le Q_n$ and any subsequence along
+which $H_n/a_n$ stays bounded away from zero falls under part~2; the
+uniform bound for $r\ge2$ is the two-query estimate of
+Section~\ref{sec:angle}. Because the outputs have
+uniformly bounded Gaussian fourth moments, the same criteria hold for
+convergence in probability. For rank one, the two orders of limits
+therefore differ: at any fixed strength the pooled risk tends to
+zero, whereas passing to hardmax at each length first gives the positive
+limits of Theorem~\ref{thm:records}.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{growing-horizon.pdf}
-\caption{Left: the row risk in Theorem~\ref{thm:growing} for unit
-nonzero singular values. Right: exact rank-one hardmax risks and
-rank-three simulations with the same isotropic key list shared by
-all rows. Each token has independent key, query, and value
-coordinates. Points average 80 contexts per length, conditioning
-analytically on the scores to integrate the values. Bars show
-1.96 Monte Carlo standard errors.}
+\caption{Left: the limiting row risk $q_c(B)$ of
+Theorem~\ref{thm:growing} when all nonzero singular values of $B$ equal one.
+Right: exact rank-one hardmax risks, and rank-three simulations in which all
+rows share the same isotropic key list. Each token has independent key,
+query and value coordinates. Each point is an average over 80 contexts,
+with the values integrated out analytically conditional on the scores. Bars
+show 1.96 Monte Carlo standard errors.}
 \label{fig:growing}
 \end{figure}
 
 \begin{theorem}[Outputs with a general value map]\label{thm:clipping}
-Let $X_i$ be as in Theorem~\ref{thm:row}, $V$ any fixed linear value map,
-$O_i$ the full or causal output, and $\pi(y)=y/\max(1,\|y\|)$.
-For any deterministic sequence $H_n\ge0$, put $c_n=H_n/a_n$. Then
+Let the tokens $X_i$ be as in Theorem~\ref{thm:row}, let $V$ be any fixed
+linear value map, let $O_i$ be the full or causal output at position $i$,
+and let $\pi(y)=y/\max(1,\|y\|)$ be the projection onto the closed unit
+ball. For any deterministic sequence $H_n\ge0$, put $c_n=H_n/a_n$. Then
 \[
  \frac1n\sum_i\left\|\frac{O_i}{a_n}-V\pi(c_nBX_i)\right\|^2
        \xrightarrow{L^1}0.
 \]
-If $c_n\to c<\infty$ the normalized error about the population output satisfies
+If $c_n\to c<\infty$, the normalized error with respect to the population
+output satisfies
 \[
  \frac1{n a_n^2}\sum_i\|O_i-H_nVBX_i\|^2
-       \xrightarrow{L^1}\E\|V(\pi(cBX)-cBX)\|^2.
+       \xrightarrow{L^1}\E\|V(\pi(cBX)-cBX)\|^2,
 \]
-For $c>0$ the limit is positive exactly when $VB\ne0$.
-If $c_n\to\infty$, then
+and for $c>0$ this limit is positive if and only if $VB\ne0$. If
+$c_n\to\infty$, then
 $\frac1{nH_n^2}\sum_i\|O_i-H_nVBX_i\|^2\to\|VB\|_{\mathrm F}^2$ in $L^1$.
 \end{theorem}
 
-The marked head isolates value noise along coordinates orthogonal to
-the score space. Theorem~\ref{thm:clipping} also measures the systematic
-error along score directions. At large enough query norm the empirical
-softmax barycenter reaches the boundary of the scaled Gaussian sample.
+The marked head isolates the value noise along coordinates orthogonal to
+the score space. Theorem~\ref{thm:clipping} also captures the systematic
+error along the score directions: once the query norm is large enough, the
+empirical softmax barycenter reaches the boundary of the scaled Gaussian
+sample, so the weighted key average saturates at norm about $a_n$ instead
+of growing linearly with the query.
 
 \begin{theorem}[Rank-one hardmax limit]\label{thm:records}
-In the marked head let $r=1$ and $H_n/a_n\to\infty$.
-Under full attention $\overline Y=n^{-1}\sum_iY_i$ converges in law to
-$\mathcal N(0,1/2)$. Under causal attention it converges to a centered
-Gaussian mixture with conditional variance $W=(S_++S_-)/4$.
-Here $S_+,S_-$ are independent copies of
+Consider the marked head with $r=1$ and $H_n/a_n\to\infty$. Under full
+attention, $\overline Y=n^{-1}\sum_iY_i$ converges in law to
+$\mathcal N(0,1/2)$. Under causal attention, it converges in law to a
+centered Gaussian variance mixture with random variance $W=(S_++S_-)/4$,
+where $S_+,S_-$ are independent copies of
 \[
  S=\sum_{j\ge1}(R_{j-1}-R_j)^2,\qquad R_0=1,\quad
  R_j=R_{j-1}U_j,\quad U_j\ \text{i.i.d. uniform on }[0,1].
 \]
-In particular the limiting $\E P_n$ are $1/2$ and $1/4$, respectively,
-and $\operatorname{Var}(W)=1/192$. The same limits hold with exact
-hardmax selection at every $n$.
-The full tokenwise risk $Q_n$ converges in law to an exponential
-variable of mean one; under a causal mask its limiting variance is $1/2$.
+In particular, the limits of $\E P_n$ are $1/2$ (full) and $1/4$ (causal),
+and $\operatorname{Var}(W)=1/192$. The same limits hold under exact hardmax
+selection at every $n$. Under full attention the tokenwise risk $Q_n$
+converges in law to an exponential variable with mean one; under a causal
+mask its limiting variance is $1/2$.
 \end{theorem}
 
-Both masks have the same fixed-$H$ exponents. At high score strength,
-causal prefixes keep replacing the extreme key, which changes the
-limiting distribution.
+The two masks share all fixed-$H$ exponents. At high score strength,
+however, the extreme key of a causal prefix keeps being replaced as the
+prefix grows, and these successive records change the limiting
+distribution.
 
 \begin{theorem}[The key projection used as the value]\label{thm:aligned}
-Write $B=uv^\top$ with $u,v$ unit vectors and take the value
-$S_j=u^\top X_j$. Let $\overline O$ be the pooled scalar output.
-For exact hardmax, and also for softmax under the sufficient condition
-$H_n/(a_n\log n\log\log n)\to\infty$,
+Write $B=uv^\top$ with unit vectors $u,v$, and let the value of key $j$ be
+its own score projection $S_j=u^\top X_j$. Let $\overline O$ be the pooled
+scalar output. For exact hardmax, and for softmax under the sufficient
+condition $H_n/(a_n\log n\log\log n)\to\infty$,
 \[
  \lim_{n\to\infty}(\log n)\E\overline O^{\,2}=
  \begin{cases}\pi^2/24&\text{full},\\1/4&\text{causal}.\end{cases}
 \]
-In the full case $a_n\overline O$ converges in law to half the
-difference of two independent standard Gumbels. In the causal case
-it converges to $\tfrac12\int_0^1 (\mathcal M_+(s)-\mathcal M_-(s))\,ds$,
-where $\mathcal M_\pm$ are independent running maxima of Poisson
-points $(t,x)$ of intensity $dt\,e^{-x}dx$ on $(0,1]\times\R$.
+Under full attention, $a_n\overline O$ converges in law to half the
+difference of two independent standard Gumbel variables. Under causal
+attention, it converges in law to
+$\tfrac12\int_0^1 (\mathcal M_+(s)-\mathcal M_-(s))\,ds$, where
+$\mathcal M_+$ and $\mathcal M_-$ are independent copies of the running
+maximum $\mathcal M(s)=\max\{x:(t,x)\in\Pi,\ t\le s\}$ of a Poisson point
+process $\Pi$ on $(0,1]\times\R$ with intensity $dt\,e^{-x}dx$.
 \end{theorem}
 
-For $u=v$ the full-hardmax constant is Proposition 5.3 of
-\cite{bohbot}. The causal/full asymptotic risk ratio here is
-$6/\pi^2$. For independent values the ratio in
-Theorem~\ref{thm:records} is $1/2$. The two value choices give
-different orders in $n$. The softmax condition in
-Theorem~\ref{thm:aligned} is sufficient for this finer logarithmic
-scale; its sharp threshold is open. Proofs follow in
+For $u=v$, the full-hardmax constant recovers Proposition~5.3 of
+\cite{bohbot}.
+Here the causal-to-full ratio of the asymptotic risks is $6/\pi^2$, whereas
+for independent values Theorem~\ref{thm:records} gives the ratio $1/2$; the
+two choices of value also lead to different orders in $n$. The softmax
+condition in Theorem~\ref{thm:aligned} suffices for this finer logarithmic
+scale, but its sharp threshold remains open. The proofs are given in
 Section~\ref{sec:growing-proof}.
 
-The expectation formulas for $P_n,Q_n$ in both strength regimes apply to
-any i.i.d.\ centered, unit-variance marks independent of the scores:
-conditional second moments depend only on their covariance. The law of
-the marks matters for probability statements. For example, take symmetric
-sign marks and full rank-one hardmax. With probability $1/2$ the two
-extreme marks agree and $P_n=1$. On the complementary event
-$P_n=(2N_+/n-1)^2$, where $N_+$ is the number of positive query signs.
-The two marks are independent of the score tokens, so on that event
-$nP_n$ converges to $\chi^2_1$. This gives two different scales at the
-same expected risk limit of $1/2$.
+The expectation formulas for $P_n$ and $Q_n$ in both strength regimes hold
+for any i.i.d.\ centered marks of unit variance that are independent of the
+scores, because the conditional second moments depend only on the
+covariance of the marks. Probability statements, by contrast, depend on the
+law of the marks. For example, take symmetric sign marks and full rank-one
+hardmax. With probability $1/2$ the two extreme marks agree, and then
+$P_n=1$. On the complementary event $P_n=(2N_+/n-1)^2$, where $N_+$ is the
+number of queries with positive sign; since the two marks are independent
+of the score tokens, $nP_n$ converges in law to $\chi^2_1$ on that event.
+The same limiting expected risk $1/2$ thus arises from two different
+scales.
 
 \input{spectrum-results}

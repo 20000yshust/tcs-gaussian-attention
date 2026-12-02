@@ -1,0 +1,49 @@
+% AI Disclosure Statement (required by ICML 2027; does not count toward the page limit).
+%
+% Author review: include any personal proof checks actually performed before submission.
+
+\section*{AI Disclosure Statement}
+
+OpenAI Codex assisted in formulating the mathematical claims, deriving
+and writing proofs, searching the literature, drafting the manuscript, and
+implementing numerical checks, including the initial paired two-layer
+simulation. Anthropic Claude assisted in restructuring the manuscript,
+checking citations, producing figures, and designing and running the
+single-head experiments and the larger paired two-layer simulation.
+A subsequent Codex review re-derived the fixed-strength pooled exponent,
+checked the angular upper bound and extreme-key counting argument for the
+spectral law, and compared the Gaussian linear-mean claims with the cited
+conference paper. Codex also derived the fixed-strength extension to
+shifted Gaussian autoregressive inputs and the pooled-risk decomposition
+for linear values. Computational checks included numerical minimization of
+the variational formulas, enumeration of all key orders for $n\le8$,
+Gaussian quadrature, Monte Carlo simulation of the limiting point process,
+and direct simulation of attention. Codex regenerated the paired table
+and figure from 1,264 stored contexts, reran 158 of them across all seven
+lengths, and compared one context with a dense NumPy implementation.
+Codex then implemented and ran the continuous-token and quantized-token
+two-layer experiments, the independent ideal-head estimator and the
+paired uncertainty analysis.
+It compared kernel interpolation with dense NumPy and CUDA attention,
+direct all-key sums at selected queries, and finer grids on the same tokens.
+It also used independently sampled cell counts to reduce variance in the
+continuous estimates and checked small pooled differences using centered
+counts and a Taylor remainder bound.
+Codex derived the finite-length formula for the mean pooled absolute error,
+evaluated it by quadrature through $2^{20}$ tokens and checked both masks
+against direct simulations. It also repeated the binned-key calculation
+on independent samples at the million-token endpoint.
+Codex ran the paired Qwen3.5 dense and mixture-of-experts experiments,
+checked their first full attention layers against the upstream implementation
+and independent long-context sums, and evaluated a short-length Gaussian
+calibration on held-out streams.
+Codex derived the block response and finite-library results, specified
+the short-prefix forecasts and controls, and compared their locked
+predictions with measurements on new, article-disjoint Qwen3.5 inputs.
+Codex also designed the capped-compute study, compared forecasts of
+learned-value and projected-update amplitudes, and implemented and
+checked the paired next-token interventions in both complete decoders,
+including duplicate unmodified suffixes and a second prefix tile size.
+The supplementary material includes code and data for these checks.
+The authors take responsibility
+for all claims, proofs, code and references.

@@ -1,0 +1,13 @@
+{
+  "original_protocol_sha256": "cdc87ddb5db09ae417728db610cbca1a68aa51a6674b210172188001a5cafc20",
+  "reason": "The original library has only 84 interior blocks for 244 interior draws at the primary endpoint. This additional comparison was specified after inspecting the original synthetic predictions and before running either model on any new evaluation text. Keep and report the original protocol.",
+  "additional_reference_prefixes": 240,
+  "source": "Retain the 12 original reference prefixes. Build 240 more article-disjoint 32768-token prefixes using the same corpus generator and tokenizer, excluding all articles in the original and new 48 million-token texts. Use these prefixes only for the expanded-library forecasts.",
+  "extra_corpus_seed": 193845,
+  "block_seed": 228101,
+  "block_size": 4096,
+  "mechanisms": ["expanded_replace", "expanded_distinct"],
+  "law": "At each target context choose one initial source uniformly and take its first block. Under expanded_replace draw a uniform source independently for each later block. Under expanded_distinct sample all later sources uniformly without replacement, excluding the initial source. Choose each interior offset independently from the seven aligned noninitial blocks. Both mechanisms use the same first block, interior offsets and row quantiles for each paired draw. All other evaluation settings follow the original protocol.",
+  "priority": "The distinct-source variant tests a forecast that never repeats a source within one million-token draw. The replacement variant controls for library size. Score both on the same new streams without tuning any setting on those streams.",
+  "locking_rule": "Record both numerical forecasts and both protocol hashes before the first new evaluation model run."
+}

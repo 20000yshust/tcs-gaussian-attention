@@ -1,0 +1,811 @@
+% Main text of the ICML 2027 submission (8 pages).
+% The results are ordered along one path, from a fixed score matrix to
+% hardmax; each block opens with the question that the previous one leaves.
+
+\section{Introduction}\label{sec:intro}
+
+How accurately can an attention head estimate its infinite-context
+output from $n$ tokens? Measure-theoretic analyses define this limit by
+replacing the context with its token distribution
+\citep{vuckovic2020mathematical,sander2022sinkformers,castin2024smooth,geshkovski2025mathematical}.
+\citet{bohbot2026token} call the convergence rate the \emph{token sample
+complexity} of attention. Their bounds scale as $n^{-\beta}$, with
+smaller $\beta$ for sharper softmax. They observe sub-parametric rates in BERT and BigBird
+and write that tightness in the Gaussian setting ``remains widely open.''
+
+We determine the sharp exponent under full and causal masks on a shared
+Gaussian context in fixed dimension. The population map is linear
+\citep{boursier2026softmax}, yet rare large-norm tokens can slow convergence
+below the parametric rate. Each query $x$ induces a random energy model
+of strength $\norm{Ax}$ on Gaussian keys \citep{derrida1981random}.
+As softmax approaches hardmax, extreme keys collect more weight. How
+much noise pooling removes depends on key reuse. For independent
+unit-variance values, the pooled variance equals the probability that
+two rows sample the same key (\cref{lem:collision}).
+
+\paragraph{Fixed strength: the norm sets the exponents (\cref{sec:fixed}).}
+Let $H$ be the operator norm of the whitened score matrix, the
+\emph{attention horizon} of \citet{bohbot2026token}. For a fixed head the
+worst-case expected error of a pooled $1$-Lipschitz statistic is
+$n^{-\beta(H)+o(1)}$ with $\beta(H)=\min\{1/2,1/(1+H^2)\}$, and a linear
+mean attains it (\cref{thm:lipschitz,thm:marked}). For $H\ge1$ the exponent
+doubles the earlier $1/(2(1+H^2))$. The same Lipschitz exponent is sharp
+when the Gaussian tokens have AR(1) dependence and receive bounded
+independent shifts, even though the population map can then be nonlinear
+(\cref{thm:dependent}). In the Gaussian head two errors compete, sampling
+noise $n^{-1/2}$ and the share
+$n^{-1/(1+H^2)}$ of all attention that the most extreme key receives.
+Above explicit thresholds, rare outlying keys make expected squared errors
+decay more slowly than typical ones
+(\cref{thm:row,thm:marked,thm:critical}). Both masks give the same
+polynomial exponents, and a two-layer example inherits the pooled rate
+(\cref{thm:two-layer}).
+
+\paragraph{Growing strength: structure takes over (\cref{sec:growing}).}
+A fixed score matrix cannot keep attention sharp, since the largest weight
+of a typical row tends to zero, and logits are therefore rescaled with the
+context length \citep{velickovic2025softmax,nakanishi2025scalable,
+hayase2026unified}. We let the scores $H_nB_n$ grow, with
+$\norm{B_n}_{\op}=1$, and take value noise independent of the keys.
+Sharpness is paid for at the scale $\sqrt{2\log n}$ at which rows freeze:
+the risk of a single output vanishes if and only if
+$H_n=o(\sqrt{2\log n})$ (\cref{thm:rows}). Averaging still removes noise
+insofar as different rows select different extreme keys. At and beyond the
+freezing scale the pooled risk is of order $1/N_n$, with
+$N_n=\prod_{j\ge2}(1+\sigma_j\sqrt{2\log n})$ in the singular values
+$1=\sigma_1\ge\sigma_2\ge\cdots$ of $B_n$ (\cref{thm:spectrum}). For a
+fixed matrix of rank $r$ this is $(\log n)^{-(r-1)/2}$, so pooling fails
+in rank one
+(\cref{cor:rank}). There the mask matters for the first time: in the
+hardmax limit the pooled risk is $1/2$ under full attention and $1/4$
+under a causal mask, where the extreme key of a prefix keeps being
+replaced (\cref{thm:records}), and a weak second direction interpolates
+between these constants and zero (\cref{thm:crossover}). For any linear
+value map, the component orthogonal to the score space contributes an
+explicit term to the pooled risk (\cref{thm:value-risk}). Along the scores
+the outputs saturate, and in rank-one hardmax the two extreme key
+projections cancel to logarithmic order (\cref{thm:clipping,thm:aligned,cor:mixed-values}).
+
+\Cref{tab:summary} tracks the typical pooled risk of independent value
+noise from $n^{-1}$ for $H\le1$ to $n^{-2/(1+H^2)}$, then to
+$e^{-(2+o(1))T_n}/N_n$ with $T_n=\log n/H_n^2$, and finally to order
+$1/N_n$. \Cref{sec:sketch} outlines the proofs. \Cref{sec:numerics}
+tests finite-length forecasts on Gaussian and Qwen3.5 heads.
+
+\begin{table}[t]
+\caption{Rates for i.i.d.\ Gaussian tokens with
+$a_n=\sqrt{2\log n}$, $T_n=\log n/H_n^2$ and
+$N_n=\prod_{j\ge2}(1+a_n\sigma_j)$. The top block compares the row
+mean-square and worst-case pooled absolute error exponents with the
+high-probability bounds of \citet{bohbot2026token} (Corollary~D.6 and
+Proposition~D.5, respectively). The lower block gives $\E Q_n$ and
+$\E P_n$ for independent unit-variance values, with fixed $B$ for the
+single-row limits. The last row uses the key
+projection as value and lists full and causal risks. The full constant is
+their Proposition~5.3.}
+\label{tab:summary}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Score strength & One output & Pooled statistic\\
+\midrule
+Fixed $H$: exponent & $\gamma_1(H)$ &
+   $\min\{\frac12,\frac{1}{1+H^2}\}$\\[2pt]
+\quad earlier bound & $\frac{1}{2(1+32H^2)}$ & $\frac{1}{2(1+H^2)}$\\[2pt]
+\midrule
+Fixed $H$: risk & $n^{-\gamma_1(H)+o(1)}$ & $n^{-\gamma_2(H)+o(1)}$\\
+$1\ll H_n\ll a_n$ & $e^{-(1+o(1))T_n}$ & $e^{-(2+o(1))T_n}/N_n$\\
+$H_n/a_n\to c>0$ & $q_c(B)>0$ & $\asymp1/N_n$\\
+Rank one, hardmax & $1$ & $\frac12$ (full), $\frac14$ (causal)\\[2pt]
+\quad value $=$ key & --- &
+   $\frac{\pi^2}{24\log n}$,\ \ $\frac{1}{4\log n}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Setting}\label{sec:setting}
+
+\paragraph{Model.}
+Let $X_1,\ldots,X_n$ be independent $\mathcal N(0,I_d)$ tokens. A head
+consists of a score matrix $A\in\R^{d\times d}$ and a value matrix
+$V\in\R^{k\times d}$, and a query $x$ produces
+\[
+ F_n(x)=\frac{\sum_{j=1}^n e^{X_j^\top A x}\,V X_j}
+             {\sum_{j=1}^n e^{X_j^\top A x}},
+ \qquad F(x)=VAx .
+\]
+The population limit $F$ follows from Gaussian tilting, since
+$\E[e^{X^\top Ax}X]=e^{\norm{Ax}^2/2}Ax$. We write
+$H=\norm{A}_{\op}$. Full self-attention outputs $O_i=F_n(X_i)$ at
+position $i$, which includes the key and value of position $i$ itself;
+causal attention outputs $O_i=F_i(X_i)$, which uses positions
+$1,\ldots,i$ only. Tokens with covariance $\Sigma\succ0$ reduce to this
+model by whitening, which replaces $A$ and $V$ by
+$\Sigma^{1/2}A\Sigma^{1/2}$ and $V\Sigma^{1/2}$, so $H$ is the attention
+horizon of \citet{bohbot2026token}. We take the dimensions to be fixed
+unless stated otherwise.
+We write $Y_n=n^{-\gamma+o_{\Pp}(1)}$ if, for each $\eta>0$, the
+probability that $n^{-\gamma-\eta}\le Y_n\le n^{-\gamma+\eta}$ tends to
+one.
+
+\paragraph{Error measures.}
+For a $1$-Lipschitz $h:\R^k\to\R$ we consider the pooled error
+\[
+ L_n(h)=\Bigl|\frac1n\sum_{i=1}^n h(O_i)-\E\,h(F(X))\Bigr|,
+\]
+where $X\sim\mathcal N(0,I_d)$, and, for individual tokens, the squared
+error $\norm{O_i-F(X_i)}^2$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-exponents.pdf}
+\caption{Finite-context check of \cref{thm:lipschitz} on its extremal
+head under full attention. With $B_n=\E[M_n\mid G]$, the slopes use
+$\E\log B_n$. \emph{Left:} exponents fitted to direct simulations over
+$2^{15}\le n\le2^{26}$ (circles, with $95\%$ intervals) and from the
+tail-resolved evaluation between $n=2^{200}$ and $n=2^{400}$ (diamonds),
+with the sharp exponent $\beta(H)$ (solid) and the exponent
+$1/(2(1+H^2))$ of the earlier Gaussian bound (dashed). \emph{Right:}
+local exponent $-\mathrm d\,\E\log B_n/\mathrm d\log n$ for context
+lengths up to $2^{400}$ from the tail-resolved evaluation (curves) and
+from direct simulations (open markers); dotted lines mark $\beta(H)$.}
+\label{fig:exponents}
+\end{figure*}
+
+\paragraph{The marked head.}
+To exhibit worst-case errors and study the pooling of value noise, we
+use a head in which each token is a pair $(G_i,Z_i)$ of score
+coordinates $G_i\sim\mathcal N(0,I_d)$ and an independent scalar mark
+$Z_i\sim\mathcal N(0,1)$. Query $i$ gives key $j$ the score
+$G_j^\top AG_i$ and reads the value $Z_j$. Let $w_{ij}$ be the resulting
+attention weights and $Y_i=\sum_jw_{ij}Z_j$ the outputs. The population
+output is zero, so the outputs are themselves errors, and we set
+\[
+ Q_n=\frac1n\sum_iY_i^2,\ \
+ P_n=\Bigl(\frac1n\sum_iY_i\Bigr)^{\!2},\ \
+ M_n=\frac1n\sum_i|Y_i| .
+\]
+Thus $Q_n$ is the mean individual squared error, $P_n$ the squared pooled
+mean, and $M_n=L_n(|\cdot|)$.
+
+\begin{lemma}[Pooled risk as a collision probability]\label{lem:collision}
+Let $\rho_i=\sum_jw_{ij}^2$ and $p_j=n^{-1}\sum_iw_{ij}$. If the marks are
+i.i.d., centered, of unit variance and independent of the scores, then
+\[
+ \E[Q_n\mid G]=\frac1n\sum_i\rho_i,\qquad
+ \E[P_n\mid G]=\sum_jp_j^2 .
+\]
+Hence $\E P_n$ is the probability that two rows, drawn independently and
+uniformly, select the same key when each samples a key from its own
+weights; $\E Q_n$ is the same probability for two samples from one row.
+\end{lemma}
+
+\noindent Indeed, $n^{-1}\sum_iY_i=\sum_jp_jZ_j$ and
+$\E[Z_jZ_l]=\ind\{j=l\}$. The formulas for $\E Q_n$ and $\E P_n$ thus
+hold for all such marks. We use Gaussian marks for distributional results.
+
+\section{Fixed Strength: Sharp Exponents}\label{sec:fixed}
+
+Throughout this section $A$ and $V$ are fixed. The first question is how
+slowly a pooled statistic can converge.
+
+\begin{theorem}[Pooled Lipschitz statistics]\label{thm:lipschitz}
+Let
+\[
+ \beta(H)=\min\Bigl\{\frac12,\ \frac{1}{1+H^2}\Bigr\}.
+\]
+Under either mask, $\E L_n(h)\le n^{-\beta(H)+o(1)}$ uniformly over
+$1$-Lipschitz functions $h$. Conversely, for each $H\ge0$, the head on
+$\R^2$ with $A=\diag(H,0)$ and $V=(0,1)$, together with $h(t)=|t|$,
+satisfies $L_n(h)=n^{-\beta(H)+o_{\Pp}(1)}$ and
+$\E L_n(h)=n^{-\beta(H)+o(1)}$ under either mask.
+\end{theorem}
+
+\begin{theorem}[Dependent Gaussian location mixtures]\label{thm:dependent}
+Let $X_i=G_i+U_i$, where $(G_i)$ is centered stationary Gaussian with
+$\E G_iG_j^\top=\rho^{|i-j|}I_d$ for fixed $|\rho|<1$. The $U_i$ are
+bounded i.i.d.\ vectors independent of $(G_i)$. For the marginal law $\mu$
+of $X_i$, use $\E_{X\sim\mu}h(F_\mu(X))$ as the target in $L_n(h)$, where
+\[
+ F_\mu(x)=V\big(Ax+(\nabla\log M_U)(Ax)\big),\quad
+ M_U(t)=\E e^{U_1^\top t}.
+\]
+Under either mask, $\sup_{\mathrm{Lip}(h)\le1}\E L_n(h)
+\le n^{-\beta(H)+o(1)}$. For every $H\ge0$ and $0<|\rho|<1$ a
+two-component mixture in dimension two attains this exponent in
+expectation with $h(y)=|y|$.
+\end{theorem}
+
+For scalar shifts $\pm a$ of equal probability and $V=1$, the population
+map is $t+a\tanh(at)$ at $t=Ax$. The exponent uses the covariance of the
+Gaussian component when whitening (\cref{app:dependent}).
+
+\paragraph{Comparison with earlier bounds.}
+For sub-Gaussian tokens and Lipschitz $h$, \citet[Theorem~5.1]{bohbot2026token}
+give a high-probability bound with exponent $1/(2(1+32H^2))$. Their
+Proposition~D.5 gives exponent $1/(2(1+H^2))$ for the Gaussian linear
+mean. In fixed output dimension, \cref{thm:lipschitz} applied to each
+coordinate bounds the expected norm of that mean error by
+$n^{-\beta(H)+o(1)}$, and Markov's inequality gives this exponent at any
+fixed confidence level. For the marked head, the linear mean error is
+$L_n(\mathrm{id})=\sqrt{P_n}$, with typical exponent $\beta(H)$ by
+\cref{thm:marked} below. This gives a matching lower bound in expectation
+and in probability.\footnote{Their Proposition~D.17 states a two-sided rate
+with the earlier exponent and empirical centering in dimension one.
+Replacing the population mean of the linear map $F$ by its empirical
+mean costs $O_{\Pp}(n^{-1/2})$. For $H>0$ put $\beta_0=1/[2(1+H^2)]$.
+Both $1/2$ and $\beta(H)$ exceed $\beta_0$, so \cref{thm:lipschitz} and
+Markov's inequality give $o_{\Pp}(n^{-\beta_0})$ even after this change of
+center. This rules out the stated lower rate.}
+The horizon is thus the right parameter, but the earlier exponent is not
+sharp for any $H>0$. In the worst case, accuracy $\varepsilon$ takes
+$\varepsilon^{-\max\{2,\,1+H^2\}+o(1)}$ tokens, which for $H\ge1$ is the
+square root of the earlier $\varepsilon^{-2(1+H^2)}$
+(\cref{fig:exponents,tab:exponents}; methods in \cref{sec:numerics}).
+
+\paragraph{Where the exponent comes from.}
+Fix a query $x$ and write $\norm{Ax}=b\sqrt{2\log n}$. Along the unit
+vector $Ax/\norm{Ax}$ the keys have standard normal projections $S_j$, and
+the row has weights proportional to $e^{b\sqrt{2\log n}\,S_j}$. A
+projection at level $c\sqrt{2\log n}$ carries the unnormalized weight
+$n^{2bc}$, and about $n^{1-c^2}$ keys reach that level when $c\le1$. The
+normalizing sum is therefore $n^{f(b)+o(1)}$ with $f(b)=1+b^2$ for
+$b\le1$ and $f(b)=2b$ for $b\ge1$, the free energy of the random energy
+model, and the participation of the row is
+$\rho=n^{-(2f(b)-f(2b))+o(1)}$. For $b\le1/2$ this is the variance
+$n^{-1+2b^2}$ of a self-normalized average; for $1/2\le b\le1$ it is
+$n^{-2(1-b)^2}$, the squared weight of the single largest key; for $b>1$
+the row is frozen. The absolute error of the row is of order
+$\sqrt\rho$. Since $\norm{Ax}\le H\norm{x}$, a query of strength $b$ has
+probability $n^{-b^2/H^2+o(1)}$, and optimizing over $b$ gives
+\[
+ \min_{b\ge0}\Bigl\{\frac{b^2}{H^2}+\frac{2f(b)-f(2b)}{2}\Bigr\}
+ =\beta(H).
+\]
+Two errors compete here. For $H\le1$ the minimum is at $b=0$: the
+sampling noise $n^{-1/2}$ of ordinary rows. For $H>1$ it is at
+$b=H^2/(1+H^2)$: the error is carried by a polynomially small fraction of
+queries of norm about $H\sqrt{2\log n}/(1+H^2)$, each of which puts weight
+$n^{-1/(1+H^2)^2}$ on the most extreme key, so that this key receives a
+share $n^{-1/(1+H^2)+o(1)}$ of all attention. A Lipschitz statistic can do
+no worse than the mean absolute error of the rows, and $h=|\cdot|$ does no
+better, which is \cref{thm:lipschitz}. The improvement over the earlier
+bound comes from averaging over the Gaussian query and using the
+single-key estimate for $1/2\le b\le1$.
+
+\paragraph{Typical and expected errors.}
+In \cref{thm:lipschitz} a typical context and the expectation share one
+exponent. For squared errors they separate above explicit thresholds.
+
+\begin{theorem}[Error at a single token]\label{thm:row}
+Let $V\ne0$ and, for $j=1,2$,
+\[
+ \gamma_j(H)=\min\Bigl\{1,\ \frac{\sqrt{1+4j/H^2}-1}{2}\Bigr\},
+ \qquad \gamma_j(0)=1 .
+\]
+Then $\E\norm{F_n(X_1)-F(X_1)}^2=n^{-\gamma_1(H)+o(1)}$, and the same
+holds for a query drawn independently of the context. Under a causal mask,
+the expected squared error at the last position and its average over all
+$n$ positions are both $n^{-\gamma_1(H)+o(1)}$.
+\end{theorem}
+
+\begin{theorem}[Typical and expected errors]\label{thm:marked}
+In the marked head, under either mask, $Q_n$ and $P_n$ obey the following
+power laws in probability ($Q_n=n^{-e+o_{\Pp}(1)}$) and in expectation
+($\E Q_n=n^{-e+o(1)}$), and likewise for $P_n$:
+\[
+\begin{array}{@{}lcc@{}}
+\toprule
+ & \text{Typical exponent} & \text{Expected exponent}\\
+\midrule
+Q_n\ \text{(individual)}&\min\{1,\,\frac{2}{1+2H^2}\}&\gamma_1(H)\\[3pt]
+P_n\ \text{(pooled)}&\min\{1,\,\frac{2}{1+H^2}\}&\gamma_2(H)\\
+\bottomrule
+\end{array}
+\]
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig-phases.pdf}
+\caption{Exponents of the two squared errors in \cref{thm:marked}, in a
+typical context (solid) and in expectation (dashed). Vertical lines mark
+the thresholds $H=1/\sqrt2$ and $H=1$. The exponent $\beta(H)$ of
+\cref{thm:lipschitz} is half the typical exponent of $P_n$.}
+\label{fig:phases}
+\end{figure}
+
+The thresholds are $H=1/\sqrt2$ for the tokenwise squared error and $H=1$
+for the pooled statistics. Below them the errors are parametric. Above
+them each expectation has a strictly smaller exponent than a typical
+context (\cref{fig:phases}), because of rare outlying keys. A key at level
+$c=(1+b^2)/(2b)>1$ outweighs the rest of a row of strength $b<1$, and
+such a key is present with probability $n^{1-c^2}$. Optimizing over $b$
+with this probability included gives $\gamma_1(H)$. For the pooled mean
+the same key must be shared by two queries, which gives $\gamma_2(H)$. A
+typical context has no such key, and its pooled error is the larger of the
+sampling noise and the share of the most attended key, whence the exponent
+$\min\{1,2/(1+H^2)\}$ of $P_n$. Below the first threshold the constant
+is the variance of a self-normalized importance-sampling estimate.
+
+\begin{theorem}[The boundary of the parametric regime]\label{thm:critical}
+In the setting of \cref{thm:row}, let $R_n$ be the expected squared error
+of a single output, for a query from the context or an independent one.
+If $H<1/\sqrt2$, then
+\[
+ nR_n\longrightarrow
+ \E\bigl[e^{\norm{AX}^2}\bigl(\norm{V}_{\mathrm F}^2+\norm{VAX}^2\bigr)\bigr]
+\]
+with $X\sim\mathcal N(0,I_d)$. At $H=1/\sqrt2$,
+$R_n=\Theta(n^{-1}(\log n)^{\kappa})$ with an explicit $\kappa\ge1/2$
+(\cref{thm:critical-full}).
+\end{theorem}
+
+\paragraph{Masks and depth.}
+A causal mask changes none of these exponents (\cref{thm:causal}):
+prefixes of length between $t$ and $2t$ behave like a context of length
+$t$, and the late positions dominate every average. Nor, in the
+following example, does a weak preceding layer.
+
+\begin{theorem}[Two layers on the same context]\label{thm:two-layer}
+Apply two full-attention layers to i.i.d.\ $X_i\sim\mathcal N(0,I_2)$, with
+$(A_1,V_1)=(I_2/4,4I_2)$ and $(A_2,V_2)=(\diag(2,0),(0,1))$.
+The second layer takes its queries, keys and values from the first-layer
+outputs. For its scalar outputs $O_i^{(2)}$, let
+$D_n=n^{-1}\sum_i|O_i^{(2)}|$. Then
+\[
+ \E D_n=n^{-1/5+o(1)},\qquad D_n=n^{-1/5+o_{\Pp}(1)} .
+\]
+\end{theorem}
+
+The population first layer is the identity. At fixed depth, if preceding
+full-attention layers have effective score norms at most $\bar H<1/2$
+in the original Gaussian coordinates, using their population outputs
+costs at most $n^{-1/2+2\bar H^2+o(1)}$ in expected maximum norm at
+the last head (\cref{prop:depth-transfer}). Here the cost is
+$n^{-3/8+o(1)}$, so even a fixed number of repeats preserves $\beta(2)=1/5$.
+
+\section{Growing Strength: Freezing, Rank and Spectrum}
+\label{sec:growing}
+
+We return to i.i.d.\ Gaussian tokens. At fixed $H$ the largest weight of
+a typical row tends to zero.
+Length-dependent temperatures are meant to prevent this dispersion, and
+we now let the scores grow with the context. Write $a_n=\sqrt{2\log n}$ and
+$A_n=H_nB_n$, where $H_n\ge0$ is deterministic and $B_n$ has singular
+values $1=\sigma_{1,n}\ge\cdots\ge\sigma_{d,n}\ge0$; in a causal forward
+pass all prefixes share the same $A_n$. We use the marked head until
+\cref{sec:values}. We write
+$Y_n=\Theta_{\Pp}(x_n)$ when both $Y_n/x_n$ and $x_n/Y_n$ are tight.
+
+\subsection{Rows Freeze at the Scale \texorpdfstring{$\sqrt{2\log n}$}{sqrt(2 log n)}}
+
+We first ask what a sharp row costs a single output.
+
+\begin{theorem}[Individual rows]\label{thm:rows}
+Let $B_n\equiv B$ be fixed. The following hold under either mask.
+\begin{enumerate}
+\item If $H_n/a_n\to c\in[0,\infty]$, then
+\[
+ \E Q_n\longrightarrow q_c(B):=\E\Bigl(1-\frac{1}{c\norm{BG}}\Bigr)_{+}
+\]
+with $G\sim\mathcal N(0,I_d)$, $q_0=0$ and $q_\infty=1$. Consequently, for any sequence $H_n$,
+$\E Q_n\to0$ if and only if $H_n=o(a_n)$.
+\item If $H_n\to\infty$ and $H_n=o(a_n)$, put $T_n=\log n/H_n^2$. Then
+\[
+ \frac{\log\E M_n}{T_n}\longrightarrow-1,\qquad
+ \frac{\log\E Q_n}{T_n}\longrightarrow-1,
+\]
+and the same limits hold in probability for $\log M_n/T_n$ and
+$\log Q_n/T_n$.
+\end{enumerate}
+\end{theorem}
+
+The scale $a_n$ is where a Gaussian softmax row freezes
+\citep{hayase2026unified}, and $(1-1/b)_+$ is the participation of a
+frozen row with relative strength $b$ \citep{giorlandino2026two}; part~1
+integrates it over the random query radius, with the same limit for both
+masks and for queries taken from the context. The value
+noise of a single output therefore averages out only if its row is not
+kept sharp. Below the freezing scale the risk is the probability
+$e^{-(1+o(1))T_n}$ that a query is long enough to freeze its row. This
+continues \cref{sec:fixed}, where $H^2\beta(H)\to1$ and
+$H^2\gamma_1(H)\to1$ as $H\to\infty$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-growing.pdf}
+\caption{\emph{Left:} the limiting row risk $q_c(B)$ of \cref{thm:rows}
+when all nonzero singular values of $B$ equal one. \emph{Middle:} hardmax
+pooled risk $\E P_n$; rank-one values are exact, rank-three values average
+80 contexts. \emph{Right:}
+the crossover curves of \cref{thm:crossover} and planar hardmax
+self-attention with second singular value $\lambda/\sqrt{2\log n}$ (96
+contexts per point; circles: full, squares: causal). Values are integrated
+out; bars are $1.96$ standard errors.}
+\label{fig:growing}
+\end{figure*}
+
+\subsection{Pooling and the Singular Spectrum}
+
+Single outputs thus stop converging at the freezing scale. Their average
+may still converge: by \cref{lem:collision} the pooled risk is the
+probability that two rows select the same key, and it depends on the score
+matrix through
+\[
+ N_n=\prod_{j=2}^{d}\bigl(1+a_n\sigma_{j,n}\bigr),
+\]
+which is, up to constants, the number of extreme keys among which frozen
+rows choose.
+
+\begin{theorem}[Pooled risk and the singular spectrum]\label{thm:spectrum}
+Let $B_n$ be any sequence of matrices in fixed dimension $d$ with
+$\norm{B_n}_{\op}=1$. Under either mask, with constants that depend only on
+$d$ and $h$:
+\begin{enumerate}
+\item $\E P_n\le C_d/N_n$ for every $n$ and every strength $H_n\ge0$.
+\item If $H_n\ge ha_n$ for a fixed $h>0$, or under exact hardmax, then for
+all large $n$
+\[
+ \frac{c_{d,h}}{N_n}\le\E P_n\le\frac{C_d}{N_n},
+ \qquad P_n=\Theta_{\Pp}\bigl(N_n^{-1}\bigr).
+\]
+\item If $H_n\to\infty$ and $H_n=o(a_n)$, then with $T_n=\log n/H_n^2$,
+\[
+ \frac{\log(N_n\,\E P_n)}{T_n}\longrightarrow-2,\qquad
+ \frac{\log(N_nP_n)}{T_n}\xrightarrow{\ \Pp\ }-2 .
+\]
+\item For $d\ge2$, under the assumption of part~2,
+$\Var(Q_n)\to0$ if and only if $a_n\sigma_{2,n}\to\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Rank law]\label{cor:rank}
+Let $B_n\equiv B$ have rank $r$. If $\liminf H_n/a_n>0$, then
+$\E P_n=\Theta((\log n)^{-(r-1)/2})$. For $r\ge2$,
+$\E P_n=O((\log n)^{-(r-1)/2})$ along every sequence $H_n$; for $r=1$,
+$\E P_n\to0$ if and only if $H_n=o(a_n)$.
+\end{corollary}
+
+Thus the order of the tokenwise risk does not depend on the rank, whereas
+each additional score direction improves the pooled risk by a factor
+$(\log n)^{-1/2}$, and in rank one pooling gains at most a constant
+factor. The effect is
+invisible at fixed strength, where $N_n$ is at most polylogarithmic and
+the exponents depend on the score matrix only through its norm. It
+persists below the freezing scale, where part~3 continues
+$\gamma_2(H)\sim2/H^2$ just as \cref{thm:rows} continues $\gamma_1(H)$,
+now with the factor $1/N_n$ (see the example after \cref{thm:growing}).
+Rank alone is not what matters, however. A direction counts only if it is
+stronger than $1/a_n$. At or above the freezing scale, singular values
+$(1,a_n^{-1/2},a_n^{-2})$ give $\E P_n=\Theta((\log n)^{-1/4})$ although
+the rank is three at every $n$, and a planar head with singular values
+$(1,\varepsilon)$ has pooled risk of order
+$(1+\varepsilon\sqrt{2\log n})^{-1}$, so a fixed $\varepsilon>0$ becomes
+visible only at $\log n\asymp\varepsilon^{-2}$. By part~4, the
+tokenwise risk of a single context is self-averaging exactly when a second
+direction is resolved.
+
+\Cref{thm:spectrum} also allows the token dimension to grow with $n$ if
+$\operatorname{rank}(B_n)\le r$ for a fixed $r$: every logit depends on
+the tokens only through their projection onto
+$\operatorname{im} B_n+\operatorname{im} B_n^\top$, and the constants then
+depend only on $r$ and $h$ (\cref{app:dimension}).
+
+\subsection{Hardmax Limits Depend on the Mask}\label{sec:hardmax}
+
+In rank one, pooling leaves a risk of order one. Its limit can be
+computed, and here the mask matters for the first time.
+
+\begin{theorem}[Rank-one hardmax limit]\label{thm:records}
+Let $B=uv^\top$ with unit vectors $u,v$, and let $H_n/a_n\to\infty$.
+Under full attention, $\overline Y=n^{-1}\sum_iY_i$ converges in law to
+$\mathcal N(0,1/2)$. Under causal attention it converges in law to a
+centered Gaussian mixture with random variance $W=(S_++S_-)/4$, where
+$S_\pm$ are independent copies of
+\[
+ S=\sum_{j\ge1}(R_{j-1}-R_j)^2,\qquad R_0=1,\quad R_j=R_{j-1}U_j,
+\]
+with $U_j$ i.i.d.\ uniform on $[0,1]$. In particular $\E P_n\to1/2$
+(full) and $\E P_n\to1/4$ (causal), and $\Var(W)=1/192$. The same limits
+hold when exact hardmax replaces softmax.
+\end{theorem}
+
+Under full attention every query selects the largest or the smallest
+projection, according to the sign of $v^\top G_i$, so the pooled mean is
+the average of two marks. Under a causal mask the extreme
+key of a prefix is replaced each time a new record occurs; $R_j$ are the
+record positions read backwards, each record carries a weight equal to
+half the length of its reign, and the weight is spread over many keys. The
+limit is random because the record positions do not average out.
+
+A weak second direction connects these limits to the decay $1/N_n$ of
+\cref{thm:spectrum}.
+
+\begin{proposition}[Planar crossover]\label{thm:crossover}
+Let $B_n=\diag(1,\varepsilon_n)$ with $0\le\varepsilon_n\le1$ and
+$a_n\varepsilon_n\to\lambda\in[0,\infty)$, under exact hardmax or with
+$H_n/a_n\to\infty$. Then
+$\E P_n\to\mathcal F(\lambda)$ under full attention and
+$\E P_n\to\mathcal C(\lambda)$ under causal attention, where
+$\mathcal F,\mathcal C$ are the explicit integrals
+\eqref{eq:crossover-curves}. Both are continuous,
+$\mathcal F(0)=1/2$, $\mathcal C(0)=1/4$,
+$0<\mathcal C(\lambda)<\mathcal F(\lambda)$, and both are of order
+$(1+\lambda)^{-1}$ as $\lambda\to\infty$.
+\end{proposition}
+
+The kernel in these integrals is the probability that two hardmax rows
+with nearly parallel query directions select the same key. For equal
+prefix lengths it is a Brown--Resnick concurrence probability
+\citep{dombry2018probabilities}; unequal causal prefixes add the keys that
+only the later query can see. \Cref{fig:growing} shows both curves.
+
+\subsection{Linear Values and Score Alignment}\label{sec:values}
+
+Which part of a linear value map obeys the pooled noise law?
+
+\begin{theorem}[Pooled risk for linear values]\label{thm:value-risk}
+For i.i.d.\ standard Gaussian $X_j$ and $B_n$ as in \cref{thm:spectrum}, let $\Pi_n$ be
+the orthogonal projection onto $\operatorname{im}B_n+\operatorname{im}B_n^\top$
+and $p_j=n^{-1}\sum_i w_{ij}$. Under either mask, for softmax or exact
+hardmax, the pooled mean $\bar O=\sum_jp_j VX_j$ satisfies
+\[
+\begin{aligned}
+ \E\norm{\bar O}^2
+  ={}&\E\Big\|\sum_jp_jV\Pi_n X_j\Big\|^2\\
+     &+\norm{V(I-\Pi_n)}_{\mathrm F}^2\,\E\sum_jp_j^2 .
+\end{aligned}
+\]
+The second term is a lower bound on the total risk. For $H_n\ge h a_n$
+with fixed $h>0$, or under exact hardmax, it equals
+$\norm{V(I-\Pi_n)}_{\mathrm F}^2/N_n$ times a factor in $[c_{d,h},C_d]$
+for all large $n$.
+\end{theorem}
+
+The first term reads the coordinates used in scoring. Their row outputs
+saturate according to the projection $\pi(y)=y/\max(1,\norm y)$ onto the
+closed unit ball.
+
+\begin{theorem}[Outputs with a general value map]\label{thm:clipping}
+Let $X_i\sim\mathcal N(0,I_d)$ be i.i.d., let $A_n=H_nB$ with $B$ fixed
+and $V$ any fixed value map, and let $O_i$ be the full or causal output at
+position $i$. For any sequence $H_n\ge0$, with $c_n=H_n/a_n$,
+\[
+ \frac1n\sum_i\Bigl\|\frac{O_i}{a_n}-V\pi(c_nBX_i)\Bigr\|^2
+       \xrightarrow{\ L^1\ }0 .
+\]
+If $c_n\to c<\infty$, then
+$(na_n^2)^{-1}\sum_i\norm{O_i-H_nVBX_i}^2$ converges in $L^1$ to
+$\E\norm{V(\pi(cBX)-cBX)}^2$, which for $c>0$ is positive if and only if
+$VB\ne0$. If $c_n\to\infty$, then
+$(nH_n^2)^{-1}\sum_i\norm{O_i-H_nVBX_i}^2\to\norm{VB}_{\mathrm F}^2$ in
+$L^1$.
+\end{theorem}
+
+For long queries the softmax barycenter saturates at norm about $a_n$,
+whereas the population output $H_nVBX_i$ keeps growing.
+When the value is the key projection, the largest and smallest
+projections nearly cancel in the pooled mean.
+
+\begin{theorem}[The key projection used as the value]\label{thm:aligned}
+Let $B=uv^\top$ with unit vectors $u,v$, let the value of key $j$ be
+$u^\top X_j$, and let $\overline O$ be the pooled output. Under exact
+hardmax, and for softmax if $H_n/(a_n\log n\log\log n)\to\infty$,
+\[
+ \lim_{n\to\infty}(\log n)\,\E\,\overline O^{\,2}=
+ \begin{cases}\pi^2/24&\text{full},\\ 1/4&\text{causal}.\end{cases}
+\]
+Under full attention $a_n\overline O$ converges in law to half the
+difference of two independent standard Gumbel variables. Under causal
+attention it converges in law to
+$\tfrac12\int_0^1(\mathcal M_+(s)-\mathcal M_-(s))\,ds$, where
+$\mathcal M_\pm$ are independent copies of the running maximum
+$\mathcal M(s)=\max\{x:(t,x)\in\Pi,\ t\le s\}$ of a Poisson process
+$\Pi$ on $(0,1]\times\R$ with intensity $dt\,e^{-x}dx$.
+\end{theorem}
+
+For $u=v$ the full-attention constant is Proposition~5.3 of
+\citet{bohbot2026token}. The causal-to-full ratio is $6/\pi^2$ here
+and $1/2$ for independent values (\cref{thm:records}). Independent and
+fully aligned values are the two ends of a family.
+
+\begin{corollary}[Partially aligned values]\label{cor:mixed-values}
+Let $S_j$ be i.i.d.\ standard normal and $Z_j$ i.i.d.\ centered marks of
+unit variance independent of all $S_j$. Give key $j$ the value
+$\vartheta_n S_j+\sqrt{1-\vartheta_n^2}\,Z_j$, with $|\vartheta_n|\le1$.
+For hardmax on $S_iS_j$, or softmax on $H_nS_iS_j$ under the growth
+condition of \cref{thm:aligned}, the squared pooled mean satisfies
+\[
+ \E\overline O^{\,2}
+ =(1-\vartheta_n^2)(b_m+o(1))
+   +\frac{\vartheta_n^2}{\log n}(c_m+o(1)),
+\]
+where $(b_m,c_m)=(1/2,\pi^2/24)$ for full attention and $(1/4,1/4)$
+for causal attention.
+\end{corollary}
+
+The two contributions are comparable when $1-\vartheta_n^2\asymp1/\log n$.
+If $(1-\vartheta_n^2)\log n\to\lambda<\infty$, then
+$(\log n)\E\overline O^{\,2}\to c_m+\lambda b_m$. For a fixed
+$|\vartheta|<1$ the pooled error does not vanish: the logarithmic rate
+requires $1-\vartheta_n^2=O(1/\log n)$.
+
+\section{Proof Ideas}\label{sec:sketch}
+
+\paragraph{Fixed strength.}
+An empirical Laplace principle (\cref{lem:laplace}) shows
+that, with $g_j=G_j/\sqrt{2\log n}$, the sums
+$n^{-1}\sum_jn^{\phi(g_j)}$ equal
+$n^{\max_{\norm z\le1}\{\phi(z)-\norm z^2\}+o(1)}$ simultaneously for an
+equicontinuous family of exponents $\phi$. Applied to the keys and
+then to the queries of the same context, it gives all typical exponents.
+For expected errors, the lower tail of the normalizing sum is
+superpolynomially small (\cref{lem:den}), and the numerator is truncated
+at the level of the single key that can dominate a row. The lower
+bounds exhibit a key at level $c>1$ shared by the optimizing queries.
+For \cref{thm:dependent}, spacing tokens $O(\log n)$ apart recovers the
+independent estimate. In a row of length $s$, keys within $O(\log s)$
+positions of the query carry expected total weight at most $s^{-1/2+o(1)}$.
+
+\paragraph{Growing strength, upper bound: two rows rarely agree.}
+We outline the proof of \cref{thm:spectrum} for a fixed matrix of rank
+$r$. By \cref{lem:collision},
+$\E[P_n\mid G]=n^{-2}\sum_{i,k}\langle w_i,w_k\rangle$, so the task is to
+estimate the overlap of two rows. The queries' own keys change it by a
+polynomially small amount. Given two queries, the projected scores of each
+remaining key form a Gaussian pair whose correlation is the inner product
+of the two query directions. If its absolute value is
+$s$, the weights $g,h$ that the two rows give to a fixed key satisfy, by
+Gaussian hypercontractivity \citep{odonnell2014analysis},
+\[
+ \E[gh]\le\norm g_{1+s}\norm h_{1+s}\le(\E g)^{\frac1{1+s}}
+ (\E h)^{\frac1{1+s}},
+\]
+where the last step uses $0\le g,h\le1$. By exchangeability $\E g=\E h=1/m$
+for lists of length $m$, and summing over the keys bounds the expected
+overlap by $m^{-(1-s)/(1+s)}$. This holds at every temperature, including
+hardmax. The overlap is therefore appreciable only if the two directions
+lie within an angle of order $(\log n)^{-1/2}$, and two independent
+directions in an $r$-dimensional score space do so with probability of
+order $(\log n)^{-(r-1)/2}$. For a varying matrix $B_n$ the angular
+volume is replaced by the bound $C_d\prod_{j\ge2}(1+\sigma_{j,n}/t)^{-1}$
+on the probability that $B_nG/\norm{B_nG}$ falls within angle $t$ of a
+given line, which follows from an interlacing argument.
+
+\paragraph{Growing strength, lower bound: few keys can win.}
+Let $z_n=\Phi^{-1}(1-1/n)$. A frozen row puts a fixed fraction of its
+weight on keys whose projection onto the score space has norm at least
+$z_n-K/z_n$, for a suitable constant $K$. There are only
+$O_{\Pp}(a_n^{r-1})$ such keys, because the tail of a chi variable with
+$r$ degrees of freedom exceeds the Gaussian tail by a factor of order
+$z^{r-1}$. If a fraction $p_*$ of the rows is frozen, then by the
+Cauchy--Schwarz inequality the column masses of these keys satisfy
+$\sum_jp_j^2\ge c\,p_*^2/a_n^{r-1}$. At and above the freezing scale $p_*$
+is of order one. Below it, $p_*=e^{-(1+o(1))T_n}$ is the probability that
+one query freezes its row, and both bounds involve two such queries, which
+is why the coefficient of $T_n$ doubles for the pooled risk.
+
+\section{Numerical Experiments}\label{sec:numerics}
+
+\paragraph{From 32K to 1M tokens.}
+Over $2^{15}$--$2^{20}$ tokens the $H=2$ extremal head has window
+exponents $0.243$ (full) and $0.248$ (causal). Mean errors fall
+$56.93\%$ and $57.67\%$ ($50\%$ under $n^{-0.20}$,
+\cref{prop:finite-mean,tab:finite-length}). Unrestricted scores allow
+uniform or nearly one-key rows after the same prefix (\cref{eq:prefix-range}).
+
+Given row weights $w$, independent standard Gaussian values give mean
+absolute output $\sqrt{2/\pi}\|w\|_2$. Its block-four mean over heads
+and rows falls $22.51\%$ (Qwen3.5-27B, dense) and $17.45\%$
+(122B-A10B, MoE) from 32K to 1M under fixed YaRN. A 32K rank-one
+Gaussian fit underpredicts held-out 1M means by $18.0\%$ and $17.7\%$
+(\cref{app:qwen35,app:qwen35-transfer}).
+
+We fixed forecasts before scoring 24 further 1M WikiText-103 texts.
+Concatenating states cached from 32K texts gave signed errors of
+$-16.58\%$ and $-14.73\%$. On matched synthetic draws, replaying
+the first three layers continuously for 262,144 tokens and extrapolating
+the correction to 1M gave $+3.45\%$ and $-2.12\%$ in under half the full replay
+time. Learned-value RMS errors were below $1\%$ (\cref{app:qwen35-budget}).
+
+On eight of these texts we masked block-four keys beyond 32K for the
+last 1,024 targets. Those keys carried $55\%$ and $44\%$ of attention
+on sampled queries. Masking them changed the projected update by
+$7.7\%$ and $17.3\%$ in relative RMS and mean loss by $+0.0001$ and
+$+0.0012$ nats/token (both paired $95\%$ intervals include zero,
+\cref{app:qwen35-downstream}).
+
+\begin{table}[t]
+\caption{Full-attention exponents on the extremal head of
+\cref{thm:lipschitz}. The two numerical columns use
+$\E\log\E[M_n\mid G]$, with a direct fit over $2^{15}$--$2^{26}$
+(standard error) and a tail-resolved slope over $2^{200}$--$2^{400}$.}
+\label{tab:exponents}
+\centering
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$H$ & $\frac{1}{2(1+H^2)}$ & $\beta(H)$ & Direct fit & Tail-resolved\\
+\midrule
+\tablerows{tables/exponents-main}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Approach to the fixed-strength exponent.}
+At $H=2$ the full-attention slope of $\E\log\E[M_n\mid G]$ is $0.250$
+over $2^{15}$--$2^{26}$. At longer lengths, exponential spacings of
+extreme keys give slopes within $0.003$ of $\beta(H)$ for all tested
+$H$ (\cref{tab:exponents,fig:exponents,tab:agreement}). Paired two-layer
+checks reach $2^{40}$ Gaussian and $2^{84}$ quantized tokens. The
+quantized slope over $2^{76}$--$2^{84}$ is $0.1980$ (s.e.\ $0.0081$), close to $1/5$
+(\cref{app:two-layer-numerics}).
+
+\paragraph{Growing strength.}
+\Cref{fig:growing} tests \cref{thm:spectrum,thm:records,thm:crossover}.
+At $n=2048$ the exact rank-one hardmax pooled risks are within $0.001$ of
+$1/2$ (full) and $1/4$ (causal) (\cref{sec:records-proof}). The
+logarithmically decreasing rank-three risks are $0.0568\pm0.0011$ and
+$0.0394\pm0.0009$ (one s.e.). At $n=32{,}768$, $\lambda=1$ gives
+crossover estimates $0.1874\pm0.0043$ and $0.1070\pm0.0041$ against
+limits $0.1672$ and $0.0934$. At $H_n=a_n$ and $n=1024$, both masks
+retain more individual value noise than $q_1(B)$ predicts (\cref{tab:soft}).
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Token sample complexity.}
+\citet{boursier2026softmax} analyze the population limit, concentration
+and gradients of softmax attention with Gaussian inputs. \citet{chen2026propagation} prove
+propagation-of-chaos bounds along depth and training with the parametric
+rate $n^{-1/2}$ for compactly supported contexts, and
+\citet{cole2026stability} obtain H\"older stability and Wasserstein
+empirical-approximation rates for deep transformers on sub-Gaussian
+inputs. Our matching bounds for fixed pooled Gaussian observables
+(\cref{sec:fixed,sec:values}) include a two-layer example on a shared
+context (\cref{thm:two-layer}). \citet[Corollary~D.7]{bohbot2026token}
+resample bounded inputs independently at each layer.
+
+\paragraph{Random energy models and freezing.}
+For a fixed query the partition function is a random-energy sum
+\citep{derrida1981random,bovier2002fluctuations}, and the Gaussian tilt is
+an instance of self-normalized importance sampling
+\citep{chatterjee2018sample}. \citet{hayase2026unified} derive the scale
+at which a row concentrates from the gaps below the largest logit, and
+\citet{giorlandino2026two} compute the participation of a row in their
+analysis of signal propagation at initialization; \citet{velickovic2025softmax}
+and \citet{nakanishi2025scalable} discuss the dispersion of softmax at
+bounded logits. We use the single-row freezing scale and
+participation formula; new are the optimization over the Gaussian query
+and, for pooling, the sharing of keys by all rows.
+
+\paragraph{Shared extremes.}
+Counting extreme Gaussian points is classical in the geometry of Gaussian
+polytopes \citep{calka2015variance}. The probability that two directions
+share a maximizing Gaussian projection is the locality kernel of random
+maxout features \citep{mroueh2015random} and the collision probability of
+cross-polytope hashing \citep{andoni2015practical};
+\citet{husler1989maxima} give the extreme-value limit for nearly collinear
+Gaussian vectors, and \citet{dombry2018probabilities} study concurrence
+probabilities. New here are the average over anisotropic query directions
+and unequal causal prefixes, and bounds that are uniform in the spectrum
+and cover soft weights below the freezing scale.
+
+\section{Conclusion and Limitations}\label{sec:discussion}
+
+The sharp fixed-strength Lipschitz exponent survives Gaussian AR(1)
+dependence and bounded shifts. For i.i.d.\ Gaussian tokens at freezing,
+key reuse governs pooled noise. The score spectrum controls the risk
+from value coordinates orthogonal to the score space, and the mask
+sets the rank-one hardmax limit.
+
+At horizons $19$--$128$ the worst-case $\beta(H)<0.003$, while
+BigBird's finite-length exponents are $0.31$--$0.47$
+\citep[Figure~5]{bohbot2026token}. Upstream replay improved Qwen3.5
+concentration forecasts. The loss test covers ordinary continuation,
+with seven of eight suffixes in articles starting within the recent 32K.
+Our depth bound assumes weak preceding full-attention layers. Constants
+can grow exponentially with rank (\cref{app:dimension}). Freezing under
+dependence and sharp rates for growing rank or other tails remain open.

@@ -1,0 +1,78 @@
+{
+  "dense": {
+    "model": "Qwen/Qwen3.5-27B",
+    "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+    "branches": [
+      "full",
+      "recent",
+      "zero"
+    ],
+    "tokens": 256,
+    "branch_mean_nll_streamed": [
+      2.538358449935913,
+      2.536958694458008,
+      2.526718854904175
+    ],
+    "branch_mean_nll_eager": [
+      2.5360703468322754,
+      2.5332815647125244,
+      2.529801845550537
+    ],
+    "mean_abs_token_nll_error": [
+      0.022363245487213135,
+      0.021538401022553444,
+      0.027215372771024704
+    ],
+    "duplicate_clean_max_abs_nll": 0.0,
+    "projected_update_max_rel": 2.316024791948479e-07,
+    "attention_relative_l2_vs_dense_fp32": {
+      "255_full": 0.0021873298101127148,
+      "255_recent": 0.0020583821460604668,
+      "1000000_full": 0.002589829033240676,
+      "1000000_recent": 0.002323596505448222
+    },
+    "hidden_relative_l2": {
+      "full": 0.01361938752233982,
+      "recent": 0.01319115236401558,
+      "zero": 0.013765532523393631
+    }
+  },
+  "moe": {
+    "model": "Qwen/Qwen3.5-122B-A10B",
+    "revision": "dc4d348443bc740c68e2d77492492c11606384d5",
+    "branches": [
+      "full",
+      "recent",
+      "zero"
+    ],
+    "tokens": 256,
+    "branch_mean_nll_streamed": [
+      2.450960159301758,
+      2.4524083137512207,
+      2.463630199432373
+    ],
+    "branch_mean_nll_eager": [
+      2.4470677375793457,
+      2.45334792137146,
+      2.4488155841827393
+    ],
+    "mean_abs_token_nll_error": [
+      0.04077184572815895,
+      0.039551425725221634,
+      0.02306998148560524
+    ],
+    "duplicate_clean_max_abs_nll": 0.0,
+    "projected_update_max_rel": 5.217085555564438e-06,
+    "attention_relative_l2_vs_dense_fp32": {
+      "255_full": 0.0021889249328523874,
+      "255_recent": 0.0020472966134548187,
+      "1000000_full": 0.0026517873629927635,
+      "1000000_recent": 0.0022964058443903923
+    },
+    "hidden_relative_l2": {
+      "full": 0.041535478085279465,
+      "recent": 0.041281264275312424,
+      "zero": 0.03354465216398239
+    }
+  }
+}

@@ -1,0 +1,1149 @@
+% Numerical experiments: protocols and further results.
+
+\section{Numerical Experiments: Protocols and Further Results}
+\label{app:numerics}
+
+The code for every computation in this paper is in the supplementary
+material, together with the outputs that the figures and tables are drawn
+from. In the single-head experiments we integrate out the marks given
+the scores (\cref{lem:collision}). For the weight matrix $(w_{ij})$ of a context, with
+$\rho_i=\sum_jw_{ij}^2$ and $p_j=n^{-1}\sum_iw_{ij}$, the conditional risks
+are
+\[
+ \E[M_n\mid G]=\sqrt{2/\pi}\;\frac1n\sum_i\sqrt{\rho_i},\qquad
+ \E[Q_n\mid G]=\frac1n\sum_i\rho_i,\qquad
+ \E[P_n\mid G]=\sum_jp_j^2 .
+\]
+The fixed-strength fits in \cref{tab:exponents,tab:typical,tab:local}
+use the context average of the logarithm of a conditional risk.
+The finite-window prediction in \cref{tab:finite-length} uses the
+arithmetic mean $\E M_n$.
+
+\subsection{Checks of Closed-Form Expressions}
+
+Three scripts check the closed-form expressions used in the statements and
+proofs. \texttt{check\_rates.py} minimizes the four variational formulas of
+\cref{sec:typical,sec:expected-pool} numerically at 79 horizons and
+compares the minima with $\beta(H)$, $\min\{1,2/(1+2H^2)\}$, $\gamma_1(H)$
+and $\gamma_2(H)$; the largest deviation is below $10^{-13}$.
+\texttt{check\_growing.py} compares the finite-$n$ hardmax risks of
+\cref{sec:records-proof} with exact averages over all key orders for
+$n\le8$, evaluates the record moments $\E W=1/4$ and $\Var(W)=1/192$ in
+rational arithmetic, and checks by quadrature the finite-temperature
+identity \eqref{eq:stein-growing} for two keys, the limit $q_c(B)$, the
+counts of extreme keys, the angular integral of \cref{sec:angle} in ranks
+one to five, and the constants $\pi^2/24$ and $1/4$ of
+\cref{thm:aligned}. \texttt{check\_spectrum.py} checks the crossover
+integrals \eqref{eq:crossover-curves} at doubled quadrature order,
+compares the kernel \eqref{eq:prefix-concurrence} with a direct simulation
+of the limiting Poisson process (the numbers are reported at the end of
+\cref{sec:prefix-proof}), and compares the convex-hull implementation of
+planar hardmax attention with dense attention.
+
+\subsection{Fixed Strength: Direct Simulation}
+
+We simulate the extremal head of \cref{thm:lipschitz}: the keys
+$x_1,\ldots,x_n$ are i.i.d.\ standard normal, and under full attention
+query $i$ gives key $j$ a weight proportional to $e^{Hx_ix_j}$. The same
+contexts are used for the six horizons $H\in\{0.5,0.75,1,1.5,2,3\}$, and
+all arithmetic is in double precision. For $n=2^{10},\ldots,2^{20}$ we
+compute all $n$ rows. For $n\in\{2^{22},2^{24},2^{26}\}$ we compute the
+rows of $m=2^{14}$ positions drawn uniformly without replacement, which
+gives unbiased estimates of the two row averages given the context. For
+the squared column mass we use the average overlap over distinct sampled
+rows, $(m\sum_j\hat p_j^2-m^{-1}\sum_{i\in S}\rho_i)/(m-1)$, where
+$\hat p_j=m^{-1}\sum_{i\in S}w_{ij}$. Its conditional expectation omits
+the diagonal pairs. Giving those pairs their $1/n$ fraction changes the
+conditional expectation by at most $1/n$.
+The number of contexts at each length is given in \cref{tab:agreement}
+(640 for $n\le2^{16}$). Fitted exponents are weighted least-squares slopes,
+with weights given by the inverse squared standard errors of the context averages.
+
+\subsection{Mean Pooled Absolute Error at Finite Length}\label{app:finite-length}
+
+\begin{proposition}[Finite-length mean for Gaussian marked heads]\label{prop:finite-mean}
+Let $G_i\sim\mathcal N(0,I_d)$ be i.i.d., with independent i.i.d.\
+standard Gaussian marks. For scores $G_j^\top A G_i$, any matrix $A$
+and any $n\ge1$, draw $q\sim\mathcal N(0,I_d)$ and independently
+$Z\sim\mathcal N(0,1)$. Write $W=\exp(\norm{Aq}Z-q^\top A q)$ and set
+\[
+ \phi_q(u,t)=\E_Z e^{-uW-t^2W^2},\qquad
+ \psi_q(u,t)=\E_Z[W^2 e^{-uW-t^2W^2}].
+\]
+Take $f_n(z)=z^{n-1}$ for full attention and
+$f_n(z)=n^{-1}\sum_{k=0}^{n-1}z^k$ for causal attention. Then
+\begin{equation}\label{eq:finite-mean}
+ \E M_n=\frac{2\sqrt{2}}{\pi}\,\E_q
+ \int_0^\infty\!\int_0^\infty e^{-u-t^2}
+ \bigl[f_n(\phi_q(u,t))+\psi_q(u,t)f_n'(\phi_q(u,t))\bigr]\,du\,dt .
+\end{equation}
+In particular, $\E M_n^{\rm causal}=n^{-1}\sum_{m=1}^n \E M_m^{\rm full}$.
+\end{proposition}
+
+\begin{proof}
+Condition on the query vector $q$ of a row with $k$ other visible
+keys. Divide the unnormalized weights by the self weight $e^{q^\top A q}$.
+The self key now has weight one and the remaining weights are independent
+copies $W_j$ of $W$. Put $S=1+\sum_{j=1}^k W_j$ and $T=1+\sum_{j=1}^k W_j^2$.
+The Gaussian marks give the row conditional mean absolute output
+$\sqrt{2/\pi}\sqrt{T}/S$. Since
+\[
+ \int_0^\infty e^{-uS}\,du=S^{-1},\qquad
+ \int_0^\infty T e^{-t^2 T}\,dt=\tfrac{\sqrt{\pi}}2\sqrt T ,
+\]
+Tonelli's theorem lets us average $T e^{-uS-t^2T}$ term by term.
+The self term gives $e^{-u-t^2}\phi_q^k$. Given $k\ge1$, the other
+terms sum to $e^{-u-t^2}\psi_q\,k\phi_q^{k-1}$.
+A uniformly selected row has $k=n-1$ for full attention and has $k$
+uniform on $\{0,\ldots,n-1\}$ for causal attention. Linearity of the
+row average gives both claims.
+\end{proof}
+
+\paragraph{What a short prefix determines.}
+Let $c=\sqrt{2/\pi}$ and write $R_Z(n)$ for the mean of
+$c\|w_{hi}\|_2$ over heads $h$ and causal rows $i\le n$. All lengths
+use the same position rule, so extending a sequence preserves its
+existing causal rows. For $N>n$, arbitrary finite future scores satisfy
+\begin{equation}\label{eq:prefix-range}
+ \frac{nR_Z(n)+c\sum_{i=n+1}^N i^{-1/2}}{N}
+ \ \le R_Z(N)\le\
+ \frac{nR_Z(n)+c(N-n)}{N}.
+\end{equation}
+Indeed, a probability vector on $i$ keys has norm between $i^{-1/2}$
+and $1$. Taking all future logits equal attains the lower endpoint.
+Increasing one logit without bound in every future row approaches the
+upper endpoint while preserving the entire prefix. Thus a precise
+long-length forecast requires assumptions on how future scores are
+generated, even when every short-prefix attention weight is known.
+
+\begin{proposition}[Finite-length response for blocks of scores]\label{prop:block-response}
+Partition the visible keys of one row into nonempty blocks $b$.
+For finite logits $s_j$, put $S_b=\sum_{j\in b}e^{s_j}$,
+$T_b=\sum_{j\in b}e^{2s_j}$ and $p_b=S_b/\sum_a S_a$. Then
+\[
+ \|w\|_2^2=\sum_b p_b^2\,\frac{T_b}{S_b^2}.
+\]
+Let $\mathcal G$ contain the head, row position, query and its source
+block, and suppose the pairs $(S_b,T_b)$ are independent conditional
+on $\mathcal G$. Their laws may depend on the block positions and on
+$\mathcal G$. Define
+$\Phi_b=\E[e^{-uS_b-t^2T_b}\mid\mathcal G]$ and
+$\Psi_b=\E[T_b e^{-uS_b-t^2T_b}\mid\mathcal G]$ for $u,t>0$.
+With standard Gaussian marks independent of the scores,
+\begin{equation}\label{eq:block-response}
+ \E\!\left[\left|\sum_j w_j Z_j\right|\,\middle|\,\mathcal G\right]
+ =\frac{2\sqrt{2}}{\pi}\int_0^\infty\!\!\int_0^\infty
+      \sum_b\Psi_b\prod_{a\ne b}\Phi_a\,du\,dt .
+\end{equation}
+The marked response at a fixed length follows by averaging over the
+conditioning variables, including a uniform head and row.
+\end{proposition}
+
+\begin{proof}
+Write $S=\sum_b S_b$ and $T=\sum_b T_b$. Squaring and summing
+$w_j=e^{s_j}/S$ gives the first identity. Integrating the marks gives
+$c\sqrt T/S$. Use the two integral identities in the proof of
+\cref{prop:finite-mean} and Tonelli's theorem. For the contribution of
+$T_b$ to the numerator, conditional independence gives the factor
+$\Psi_b\prod_{a\ne b}\Phi_a$. A block whose scores are fixed by
+$\mathcal G$ contributes its deterministic factor. The proof imposes
+no independence on keys within a block.
+\end{proof}
+
+For coupled scores, one can retain the joint transform
+$\E[T e^{-uS-t^2T}\mid\mathcal G]$ in the same integral. This includes
+scores computed from a recurrent state shared across blocks. For two
+executions on identical tokens, put $d_j=\widetilde s_j-s_j$.
+Since $\widetilde S/S$ is a weighted average of $e^{d_j}$ and
+$\widetilde T/T$ a weighted average of $e^{2d_j}$, the row responses obey
+\begin{equation}\label{eq:state-score-error}
+ \left|\log\frac{\|\widetilde w\|_2}{\|w\|_2}\right|
+ =\left|\tfrac12\log\frac{\widetilde T}{T}-\log\frac{\widetilde S}{S}\right|
+ \le \max_j d_j-\min_j d_j .
+\end{equation}
+A common shift of all logits therefore cancels exactly.
+
+\begin{corollary}[Distinct sources in a finite library]\label{cor:distinct-library}
+Let $X_1,\ldots,X_K$ be i.i.d.\ short source sequences, with arbitrary
+dependence inside each sequence. A synthetic context needs $m\le K$
+blocks. Draw $m$ distinct source indices uniformly, independently of
+the library, and choose a block of the prescribed type from each selected
+source using independent offsets. Averaged over libraries, the
+expected marked response equals that obtained from $m$ fresh independent
+sources, including when rotations depend on target positions.
+\end{corollary}
+\begin{proof}
+Conditional on any ordered tuple of distinct indices, the selected
+sources have the product law of $m$ fresh sources. Applying the
+position-specific block selections and any deterministic decoder to both
+sides preserves equality in law. With replacement, the same argument applies on the
+event of distinct indices. Since a marked response lies in $[0,c]$,
+the difference in expectations is at most
+$c[1-(K)_m/K^m]$, where $(K)_m=K(K-1)\cdots(K-m+1)$.
+\end{proof}
+The corollary addresses resampling bias relative to the independent-block
+model. Dependence across distant parts of real text and variation across
+finite reference libraries are separate sources of prediction error.
+
+\begin{table}[htbp]
+\caption{Arithmetic mean $\E M_n=\E[n^{-1}\sum_i |Y_i|]$ for the extremal
+head at $H=2$. The endpoint ratio divides the $2^{20}$-token mean by the
+$2^{15}$-token mean. Parentheses give one Monte Carlo standard error in the
+last digits. The final row gives pointwise $95\%$ intervals for the simulation ratios.}
+\label{tab:finite-length}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Full attention} & \multicolumn{2}{c}{Causal attention}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Tokens & Quadrature & Direct & Quadrature & Direct\\
+\midrule
+\tablerows{tables/finite-length}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Evaluation without fitting.}
+For the rank-one head take $q=|G|$ with $G$ standard normal, so that
+$W=e^{Hq(Z-q)}$. We integrate \eqref{eq:finite-mean} in $\log u,\log t$
+and evaluate the causal polynomial as a geometric sum. We compute
+$1-\phi_q$ with \texttt{expm1} and use the Taylor series of $f_n$ and
+$f_n'$ when $n(1-\phi_q)<0.02$. We condition the non-self keys on
+$|Z|\le10$ and integrate $q$ up to $8$. The change in $\E M_n$ is at most
+$\sqrt{2/\pi}\,[2(n-1)\Phi(-10)+2\Phi(-8)]$, below $1.1\times10^{-15}$
+on this window. For $D=\exp(\max\{0,Hq(10-q)\})$ and $N=2^{20}$, the
+integration box in both $u$ and $t$ covers $[e^{-30}/(ND),e^4]$.
+Since $1\le\sqrt T\le S\le ND$, the omitted relative integral for a row
+is at most $(1+2/\sqrt\pi)e^{-30}+e^{-e^4}+\operatorname{erfc}(e^4)$.
+We use trapezoidal spacings $0.40,0.25,0.16$ in the two log variables.
+The corresponding Gauss--Legendre orders on query panels of width one
+are $5,8,12$ and on key panels of width $1/2$ are $8,12,18$.
+The last refinement changes the ten risk predictions by at most
+$1.7\times10^{-10}$. At $H=0$ the full and causal answers are
+$\sqrt{2/(\pi n)}$ and $\sqrt{2/\pi}\,n^{-1}\sum_{m=1}^n m^{-1/2}$.
+Both checks, the single-token value $\sqrt{2/\pi}$, and a separate
+two-key logistic calculation at $H=2$ agree within $4\times10^{-13}$.
+
+\paragraph{Direct checks.}
+The full-attention estimates in \cref{tab:finite-length} use all rows
+of 640, 640, 128, 32 and 32 independent contexts, in order of increasing length.
+For the causal check we draw 4,096 Gaussian contexts of length $2^{20}$
+and use their prefixes at each length. We divide the row positions
+into 64 equal strata, sample one position uniformly in each, and compute
+its mean absolute output over the Gaussian marks using every visible key,
+including itself. This gives an unbiased estimate of the context mean.
+We share the within-stratum uniforms across lengths. The standard errors
+use independent contexts as the sampling units. We form log-ratio
+intervals by the delta method, retaining the cross-length covariance
+for the causal runs. Across the ten means the largest discrepancy is
+$1.61$ Monte Carlo standard errors. The endpoint exponents
+$-\log(\E M_{2^{20}}/\E M_{2^{15}})/\log 32$ are $0.24303$ (full) and
+$0.24802$ (causal). Over the last doubling these decrease to
+$0.23821$ and $0.24286$, giving reductions of $15.22\%$ and $15.49\%$.
+
+At $2^{20}$ the all-row full-attention estimate has a standard error of
+$0.00117$. The binned-key computation in \cref{tab:two-layer-reference}
+uses 65,536 independent key clouds for the same head and gives $0.0206388$
+(Monte Carlo standard error $0.0000332$), which is $2.76$ standard
+errors above the quadrature. We repeated that computation on 262,144
+additional independent clouds. Their mean is $0.0205466$ (standard error
+$0.0000164$), compared with the quadrature value $0.0205473$.
+The sample averages of the rounding bounds in the new run are within
+$1.0\times10^{-5}$ of its mean estimate.
+
+\subsection{Two Full-Attention Layers}\label{app:two-layer-numerics}
+
+In the continuous-token experiment for \cref{thm:two-layer} we generate
+both Gaussian coordinates of every token in a context. The two-layer
+network gives $D_n=n^{-1}\sum_i|O_i^{(2)}|$.
+Applying the last head to the original tokens gives $M_n=n^{-1}\sum_i|Y_i^\star|$.
+A third evaluation shifts every original token by $4\bar X$, the empirical
+first-layer output at query zero, and gives $S_n$. We record the maximum
+row perturbation $E_n=\max_i|O_i^{(2)}-Y_i^\star|$ and the mean and
+maximum first-layer displacement. The extension also records the row
+average of the absolute final perturbation.
+
+\paragraph{Computing all rows.}
+The original 1,264 contexts use dense attention. Seeds 100--107 generate
+the lengths through $2^{18}$ in double precision. At $2^{20}$, seeds 200--207
+generate double-precision tokens and compute attention in single precision
+with TF32 disabled. For the extension we use a separate random stream for
+each length and replicate. We keep all queries and keys, including each
+row's self key, and evaluate the softmax sums by double-precision
+interpolation. In each coordinate we use the six grid nodes starting two
+steps below the lower endpoint of the token's cell. We distribute each
+key's mass to these nodes with degree-five Lagrange weights. For layer one
+the grid spacing is $1/64$ in both coordinates. The kernel factors as
+$e^{q_1 k_1/4}e^{q_2 k_2/4}$, so two one-dimensional matrix products give
+the denominator on the query grid. Weighting by the appropriate key
+coordinate also gives each numerator. We interpolate the three sums back
+to every original query and then normalize. For the last head, only the
+first coordinate enters the score. On a grid of spacing $1/512$ we
+accumulate both the mass and the second-coordinate value of every key,
+and interpolate both sums to every query. A common key translation cancels
+in the normalized weights, which lets us evaluate $S_n$ from the same
+original-key table. We check the grid support and extend it if necessary.
+When a context exceeds device memory, each pass regenerates the same
+Gaussian stream in fixed-size tiles.
+
+\begin{table}[htbp]
+\caption{Paired two-layer outputs over independent Gaussian contexts.
+Entries give the mean with one Monte Carlo standard error in the last
+digits. Differences use the shared tokens within each context.}
+\label{tab:two-layer}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrccccc@{}}
+\toprule
+$n$ & Contexts & $D_n$ & $M_n$ & $D_n-M_n$ & $S_n-M_n$ & $E_n$\\
+\midrule
+\tablerows{tables/two-layer}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Independent dense NumPy attention on four contexts through $n=4096$
+agreed in all eight statistics within $2.9\times10^{-13}$. We also compared
+whole contexts with dense CUDA attention on identical tokens through
+$2^{21}$ in double precision and $2^{26}$ with single-precision logits.
+The fused implementation combines its partial key sums in double precision.
+The largest absolute discrepancies across the recorded statistics were
+$5.2\times10^{-12}$ and $4.8\times10^{-6}$, respectively.
+Direct double-precision sums at uniform and extreme query rows, using
+all keys through $2^{32}$, agreed within $2.8\times10^{-11}$. For the actual
+last head this row check takes the interpolated hidden keys as inputs.
+Across 19 same-stream checks through $2^{40}$, refining the two spacings
+to $1/96$ and $1/768$ changed $D_n$ by at most $5.3\times10^{-13}$
+and $E_n$ by at most $1.5\times10^{-11}$. These reruns are kept out
+of the sample means. On the single $2^{26}$
+context all eight statistics agreed within $6.6\times10^{-8}$.
+The ratio of sample means $\bar D/\bar M$ is 2.50 at $n=512$ and
+1.0103 at $n=2^{36}$ (paired percentile $95\%$ interval
+$[1.0057,1.0163]$). At lengths with at least 16 contexts the
+shift-only mean increment ranges from 47\% to 71\% of
+the two-layer mean increment. Over $2^{12}$--$2^{36}$, the fitted decay
+exponents of the mean paired gap and $\E E_n$ are 0.522 (0.003) and
+0.404 (0.004). Restricting to $2^{26}$--$2^{36}$ gives 0.499 (0.015) and
+0.444 (0.014). Fits weight log sample means by the inverse squared
+delta-method standard errors. We require 16 contexts per fitted length.
+The numbers in parentheses quantify Monte Carlo error within each window.
+The theorem gives the asymptotic pooled exponent $1/5$ and uses an upper
+bound $n^{-3/8+o(1)}$ on the expected maximum perturbation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/fig-two-layer.pdf}
+\caption{Two-layer outputs and maximum row perturbation (left). The excess
+over the ideal mean (right) is the mean of $D_n-M_n$ or $S_n-M_n$ divided by
+the mean of $M_n$. Bars show one standard error, accounting for the shared
+context in each ratio. Open markers denote fewer than 16 contexts.}
+\label{fig:two-layer}
+\end{figure}
+
+\paragraph{Estimating the pooled mean more precisely.}
+Write $G_i=X_{i,1}$, and let $B_n=\E[M_n\mid G]$ be the conditional
+ideal risk at the start of this appendix. Since $\E B_n=\E M_n$, the
+sample mean of $D_n-M_n+B_n$ is another estimator of $\E D_n$.
+We also evaluate $\E M_n$ independently and add the paired mean of
+$D_n-M_n$ (\cref{tab:two-layer-reference}). The two Monte Carlo variances
+add in this estimate. This isolates the sampling uncertainty in the
+first-layer effect when the two outputs of a context are close.
+
+By exchangeability, one row suffices for the independent ideal reference.
+Conditional on its score coordinate $q$, its remaining $n-1$ keys are
+independent standard Gaussians. With $Z_s=\sum_{j=2}^n e^{sG_j}$,
+integrating its Gaussian value noise gives the row risk
+\[
+  \sqrt{2/\pi}\,
+  \frac{\sqrt{e^{4q^2}+Z_{4q}}}{e^{2q^2}+Z_{2q}}.
+\]
+We draw multinomial counts for the $n-1$ keys rounded to bins of width
+$h=2^{-13}$ on $[-r,r]$, with $r=10$ through $2^{40}$ and $r=13$ beyond. We first draw the counts by sign and
+unit radial interval, then use conditional bin probabilities within each
+interval to retain the far Gaussian tails. We average both signs of $q$
+and use 16 randomized quantile strata of $|\mathcal N(\mu,1)|$,
+$\mu=(2/5)\sqrt{2\log n}$. The importance weight for the half-normal
+target is $e^{\mu^2/2}/\cosh(\mu |q|)$.
+
+For $|q|\le8$ and keys in range, rounding a key changes its logit by
+at most $|q|h$. The ratio of the rounded and original row risks is between
+$e^{-2|q|h}$ and $e^{2|q|h}$. To evaluate the key sums we group the bins
+in intervals of width $1/32$ and expand the exponential about each interval
+center through degree ten. For either sum, $|s(G_j-\text{center})|\le1/2$.
+The relative Taylor remainder is at most $e(1/2)^{11}/11!$.
+In exact arithmetic the combined rounding and Taylor errors are below
+$0.20\%$, with an additional absolute tail allowance of
+$\sqrt{2/\pi}\,[2(n-1)\Phi(-r)+2\Phi(-8)]$.
+This allowance is below $1.4\times10^{-11}$ over all evaluated lengths through $2^{84}$.
+The supplement also reports sample averages of the query-dependent rounding bounds.
+These numerical errors are separate from the sampling errors in the table.
+
+\begin{table}[htbp]
+\caption{Independent ideal-head estimate and the paired estimate of the
+two-layer mean, with one Monte Carlo standard error. The last column divides
+the mean paired gap by the independent ideal estimate. Each reference draw
+uses a fresh cloud of $n-1$ binned keys.}
+\label{tab:two-layer-reference}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrc@{}}
+\toprule
+$n$ & Paired & Reference draws & $\E M_n$ & $\E D_n$ & Excess (\%)\\
+\midrule
+\tablerows{tables/two-layer-reference}
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $2^{40}$, 1,048,576 independent reference draws give
+$\E M_n\approx0.00093412$ (Monte Carlo standard error $6.4\times10^{-7}$).
+Adding the observed paired gap gives $\E D_n\approx0.00093765$
+(standard error $7.2\times10^{-7}$). The relative excess is 0.377\%
+(standard error 0.035 percentage points). The four paired gaps at
+this frontier range from $2.66\times10^{-6}$ to $4.13\times10^{-6}$.
+For comparison, at $2^{30}$ the independent reference reduces the standard
+error of the pooled estimate by a factor of 37.
+The supplement gives all raw outputs and both variance-reduced estimates.
+
+\paragraph{Larger lengths with quantized tokens.}
+We also simulate a discrete approximation to the Gaussian input law.
+In each coordinate we send a Gaussian to the midpoint of its width-$h$
+cell on $[-16,16]$, absorbing the outer tails in the edge cells, then
+divide by the marginal standard deviation computed from Gaussian bin
+probabilities. We draw the two-dimensional cell counts by conditional
+binomial splits, first by sign and unit interval and then on nested dyadic
+grids. For trial counts above $2^{62}$ we add independent binomial draws
+with a common success probability. This retains integer multiplicities
+through $n=2^{84}$. All copies in a cell have the same query, key and
+value. Counting their contributions gives the complete network on these
+discrete inputs, including self attention.
+
+For layer one we sum the separable kernel over the occupied coordinates.
+For the last layer on the empirical states we accumulate hidden-key moments
+through degree 14 in bins of width $1/16$, evaluate the exponential
+sums on a query mesh of spacing $1/512$, and interpolate the resulting
+scalar readout. We evaluate the ideal and shifted heads on the original
+discrete coordinates by direct summation. The same-token checks compare
+the discretized network with the continuous-token computation, and nested
+refinements measure sensitivity at the largest lengths.
+Across 568 matched continuous-token contexts through $2^{40}$,
+the largest change in $\sqrt n(D_n-M_n)$ from rounding to $h=1/64$
+was 0.900. On 5 of these contexts at $h=1/256$ the
+largest change was 0.015. On the discrete inputs a dense calculation checked
+every row at $n=512$. Direct all-key sums at selected rows through
+$2^{84}$ agreed within $3.3\times10^{-12}$. For the independent ideal-reference sampler
+at $2^{84}$, 256 key clouds contained 447 keys with
+$|G_j|>10.5$ (binomial expectation 427.7, standard deviation
+20.7).
+
+These same-token pairs also estimate the continuous Gaussian mean gap.
+Write $G=D_n-M_n$ and $G_h$ for the corresponding gap after quantizing
+the same tokens at $h=1/64$. We estimate $\E G_h$ on independently drawn
+multinomial contexts and add the mean of $G-G_h$ on the matched Gaussian
+contexts. The identity $\E G=\E G_h+\E(G-G_h)$ removes the quantization
+bias from this estimate. Its variance is the sum of the variances of the
+two independent sample means.
+At $n=2^{40}$, with 4 matched streams and
+1,024 independent discrete contexts, this gives
+$\E G\approx 3.068\times10^{-6}$ (standard error $7.46\times10^{-8}$).
+The adjustment reduces the standard error of the raw paired mean by
+a factor of 4.4. Adding the independent Gaussian ideal mean gives
+$\E D_n\approx 0.00093719$ (standard error $6.5\times10^{-7}$).
+The adjusted relative excess is $0.328\%$ (standard error
+0.008 percentage points). Between $2^{34}$ and $2^{40}$
+the two-point exponent of this continuous estimate is 0.2178
+(standard error 0.0005).
+
+Variance standardization still leaves a small population first-layer
+displacement on the lattice. On 101 equally spaced one-dimensional queries
+from 0 to 10 its largest absolute value was $8.28\times10^{-8}$ at $h=1/32$,
+$5.17\times10^{-9}$ at $1/64$, $3.23\times10^{-10}$ at $1/128$,
+$2.02\times10^{-11}$ at $1/256$, $1.27\times10^{-12}$ at $1/512$
+and about $8.3\times10^{-14}$ at $1/1024$.
+
+For a statistic $T_h$ at spacing $h$ we estimate the mean on the finest
+available mesh as the mean at $1/64$ plus the paired mean increment
+$T_h-T_{2h}$ at each subsequent refinement. Each refinement uses a
+subset of the same context IDs. We compute the Monte Carlo variance by
+grouping independent IDs by their finest available mesh, including the
+covariances between increments on each ID. The reported standard errors
+describe sampling variation for the discretized law. Comparison to the
+continuous Gaussian network also depends on the choice of $h$. Each length
+in a multilevel fit uses the finest mesh available there.
+
+We checked floating-point sensitivity of the pooled gap on individual
+contexts by computing both first-layer displacements from the empirical
+marginals and the centered joint counts. This permits extended-precision
+marginal sums while the joint correction is small. In original row weights
+$p_j$, write $(u_j,v_j)$ for the two first-layer displacements and $t_j$ for
+the row's logit change. The derivative along logits $a_j+s t_j$ and values
+$y_j+s v_j$ at $s=0$ is $\E_p v+\operatorname{Cov}_p(y,t)$.
+If $|v_j|\le V$, $|y_j|\le Y$ and $|t_j|\le T_i$, the row remainder at
+$s=1$ is at most $VT_i+(Y+V)T_i^2$. Indeed, the second derivative is
+$2\operatorname{Cov}(v,t)+\E[(y+s v-\E(y+s v))(t-\E t)^2]$ under the
+tilted weights. Taking absolute outputs and pooling preserves the average
+of these row bounds.
+For seed index zero at $2^{84}$ and $h=1/512$, the
+independent first-order pooled gap and the production calculation differ by
+$4.49\times10^{-17}$. The averaged quadratic remainder bound
+is $9.88\times10^{-19}$. The supplement reports all 7 comparisons. On each of the four $1/1024$ grids,
+all 268,435,456 coarsened integer cell counts equaled the independently
+regenerated $1/512$ parent counts.
+
+\begin{table}[htbp]
+\caption{Quantized two-layer simulation. Counts are independent context
+IDs at inverse spacings $64,128,256,512,1024$ in order, up to the finest grid
+used at that length. Refined IDs are a subset of preceding IDs. Entries
+are multilevel means with one Monte Carlo standard error.}
+\label{tab:two-layer-lattice}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlcccc@{}}
+\toprule
+$n$ & Contexts by mesh & $D_n$ & $D_n-M_n$ & $\sqrt n\,(D_n-M_n)$ & $E_n$\\
+\midrule
+\tablerows{tables/two-layer-lattice}
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $2^{84}$ the multilevel estimate of $\sqrt n\,\E(D_n-M_n)$ is
+$3.178$ (standard error $0.055$).
+On the 4 finest-grid IDs, the $1/1024$ minus $1/512$ mean change in
+the gap is -0.10\% of its estimate (standard error 0.05 percentage
+points). The fitted gap exponent is 0.4985 (0.0006) over $2^{40}$--$2^{84}$
+and 0.4965 (0.0010) over $2^{60}$--$2^{84}$. For the independent ideal mean
+plus the quantized gap, the two-point exponent over $2^{76}$--$2^{84}$ is
+0.2022 (standard error 0.0015). These finite-window slopes and
+the scaled paired differences appear in \cref{fig:two-layer-lattice}. Over the same last window, the
+direct quantized two-layer means give 0.1980 (standard error 0.0081).
+At $2^{84}$ the common-shift increment accounts for 66.0\%
+of the mean paired gap (standard error 1.1 percentage points). Applying the coupled grid increments to
+the logarithm of each context's pooled output gives a geometric-mean exponent
+of 0.2069 (standard error 0.0040) between $2^{76}$ and $2^{84}$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/fig-two-layer-lattice.pdf}
+\caption{Two-point pooled exponents (left) for the quantized mean and
+for the independent Gaussian ideal mean plus the quantized paired gap.
+The window endpoints are $\log_2 n=26,34,44,52,60,68,76,84$.
+Adjacent windows share an endpoint. The right panel gives the mean paired
+gap in units of $1/\sqrt n$. Diamonds use the same-token adjustment of the
+continuous Gaussian estimate. Bars show one Monte Carlo standard error.}
+\label{fig:two-layer-lattice}
+\end{figure}
+
+
+\subsection{Fixed Strength: Tail-Resolved Evaluation}
+
+The conditional risks of this head depend on the keys through the sums
+$\sum_je^{sx_j}$, for strengths $s$ on the scale $\sqrt{\log n}$. Such a
+sum is dominated by the extreme keys when $|s|$ is large and obeys a law
+of large numbers when it is small. We approximate the extreme keys
+using exponential spacings and average over the rest.
+
+\paragraph{Extreme keys.}
+Let $E_1,E_2,\ldots$ be i.i.d.\ standard exponential variables and
+$\Gamma_k=E_1+\cdots+E_k$. The $k$ largest of $n$ i.i.d.\ uniform
+variables have the joint law of $1-\Gamma_j/\Gamma_{n+1}$, $j\le k$, and
+$\Gamma_{n+1}/n=1+O_{\Pp}(n^{-1/2})$. We set
+$x_{(k)}=\Phi^{-1}(1-\Gamma_k/n)$ for $k\le K$, computed from
+$\log\Gamma_k-\log n$ with the inverse of $\log\Phi$, and use an
+independent copy for the $K$ smallest keys. We take $K=\min(4096,n/16)$.
+Let $\tau_+$ and $\tau_-$ be the $K$th largest and $K$th smallest keys.
+
+\paragraph{Remaining keys.}
+For given cutoffs set
+$J_s=e^{s^2/2}[\Phi(\tau_+-s)-\Phi(\tau_--s)]$. Conditional on the exact
+extremes, the $n-2K$ interior keys, in random order, have the truncated
+standard normal law. Their sum of exponential weights has conditional
+mean $(n-2K)J_s/J_0$ and variance
+$(n-2K)[J_{2s}/J_0-(J_s/J_0)^2]$. The computation uses $nJ_s$ at
+the simulated cutoffs, approximating the fraction of interior keys
+by the Gaussian interval mass $J_0$. We compare this approximation
+and the tail sampling jointly with direct simulations in
+\cref{tab:agreement}.
+
+\paragraph{Queries.}
+The $2K$ simulated extreme tokens also serve as queries. The average over the
+remaining queries is a Gauss--Legendre integral with $4000$ nodes on
+$(\tau_-,\tau_+)$ against the normal density; this neglects the weight
+that a non-extreme query gives to its own key, which is negligible by the
+estimates of \cref{app:row}. The column masses of the non-extreme keys
+are integrated in the same way with $2000$ nodes. All sums are accumulated
+in logarithms, so $\log n$ may be in the hundreds. Each context uses the
+same exponential spacings at every $n$, which makes differences between
+context lengths smooth; exponents are computed within each context and
+then averaged over $512$ contexts.
+
+\paragraph{Agreement with direct simulation.}
+\Cref{tab:agreement} compares the two methods. Across the nine lengths
+$n=2^{10},\ldots,2^{18}$ and six horizons, the largest absolute difference
+in the context averages of $\log\E[M_n\mid G]$ was $0.0204$, at
+$n=2^{17}$ and $H=2$ (standard error $0.0307$).
+
+\begin{table}[h]
+\caption{Direct simulation minus tail-resolved evaluation: difference of
+the context averages of $\log\E[M_n\mid G]$, with its standard error in
+parentheses. The second column gives the number of contexts of the direct
+simulation; the tail-resolved evaluation uses 512 contexts at every
+length. The contexts of a row are shared by all horizons, so its entries
+are not independent.}
+\label{tab:agreement}
+\centering
+\small
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+$n$ & Contexts & $H=0.5$ & $0.75$ & $1$ & $1.5$ & $2$ & $3$\\
+\midrule
+\tablerows{tables/agreement}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exponents.}
+\Cref{tab:exponents} in the main text reports the exponents of $M_n$, and
+\cref{tab:typical} those of the two squared errors of \cref{thm:marked}.
+In direct simulations up to $n=2^{26}$ the fitted exponents exceed the
+limiting ones for $H>1$. \Cref{tab:local} shows how the local exponent of
+$M_n$ approaches $\beta(H)$ as the context grows. The approach is
+consistent with a logarithmic factor: if each row with relative strength
+between $1/2$ and $1$ is replaced by its largest weight, the Gaussian
+integral over the query gives
+$M_n\approx n^{-1/(1+H^2)}(\log n)^{-\kappa}$ with
+$\kappa=H^2/(2(1+H^2))$, up to a random factor of order one, and hence a
+local exponent $\beta(H)+\kappa/\log n$. We do not prove this refinement.
+The last column of \cref{tab:local} compares the excess of the local
+exponent over $\beta(H)$ with $\kappa/\log n$.
+
+\begin{table}[h]
+\caption{Typical exponents of the squared pooled mean and of the
+individual squared error in the marked head, for the head and the two
+computations of \cref{tab:exponents}. For $P_n$ the table reports the
+exponent of $(\E[P_n\mid G])^{1/2}$, whose limit is
+$\min\{1/2,1/(1+H^2)\}$; for $Q_n$ the limit is $\min\{1,2/(1+2H^2)\}$.
+Standard errors of the direct fits are in parentheses.}
+\label{tab:typical}
+\centering
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{$P_n^{1/2}$} & \multicolumn{3}{c}{$Q_n$}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+$H$ & Theory & Direct & Tail-resolved & Theory & Direct & Tail-resolved\\
+\midrule
+\tablerows{tables/exponents-typical}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Local exponent $-\mathrm d\,\E\log\E[M_n\mid G]/\mathrm d\log n$ from the
+tail-resolved evaluation, between consecutive context lengths of the grid
+whose geometric mean is the stated value. Last column: excess over
+$\beta(H)$ at $\log_2n\approx286$, and the value $\kappa/\log n$ of the
+heuristic logarithmic correction.}
+\label{tab:local}
+\centering
+\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & & \multicolumn{6}{c}{Local exponent at $\log_2n\approx$} &
+ Excess / $\kappa/\log n$\\
+\cmidrule(lr){3-8}
+$H$ & $\beta(H)$ & 12 & 20 & 38 & 88 & 175 & 286 & at 286\\
+\midrule
+\tablerows{tables/local}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Growing Strength}
+
+\paragraph{Limiting row risk.}
+The left panel of \cref{fig:growing} evaluates
+$q_c(B)=\E(1-1/(c\,\chi_r))_+$ for a chi variable with $r$ degrees of
+freedom through incomplete gamma functions.
+
+\paragraph{Hardmax pooling with shared keys.}
+In the middle panel, each token has independent query, key and value
+coordinates, so that the query signs are independent of the keys. The
+rank-one curves are the exact finite-$n$ risks $1/2+1/(2n)$ and
+$1/4+3/(4n)+(h_n-1)/n^2$ of \cref{sec:records-proof}. The rank-three
+points average 80 contexts per length with isotropic three-dimensional
+keys and queries; all rows of a context share its key list.
+
+\paragraph{Planar crossover.}
+In the right panel the same tokens serve as queries and keys, the score
+matrix is $\diag(1,\lambda/\sqrt{2\log n})$, and each point averages 96
+contexts. Only tokens on the convex hull of the visible prefix can win a
+hardmax row, which makes $n=32{,}768$ inexpensive. The limit curves are
+computed by Gauss--Legendre quadrature in the angle of the Cauchy slope
+difference and Gauss--Hermite quadrature in $Z$, with 112 nodes each;
+doubling the order changes them by less than $3\times10^{-6}$ in relative
+terms. The estimates and limits are listed in the file
+\texttt{spectrum-study.csv} of the supplementary material.
+
+\paragraph{Finite temperature.}
+\Cref{tab:soft} reports finite-temperature simulations at $H_n=a_n$ with
+$B=I_r$, in which each query is also one of the keys. At $n=1024$ both
+masks retain more individual value noise than the limiting formula
+predicts, and the gap is larger for the causal mask, whose rows include
+many short prefixes.
+
+\begin{table}[h]
+\caption{Finite-temperature self-attention with $n=1024$ and
+$H_n=\sqrt{2\log n}$. Each entry averages 64 independent Gaussian contexts,
+with one standard error in parentheses. The last column is the limit
+$q_1(I_r)$ of $\E Q_n$ from \cref{thm:rows}.}
+\label{tab:soft}
+\centering
+\small
+\begin{tabular}{cccccc}
+\toprule
+& \multicolumn{2}{c}{Individual risk $\E Q_n$} &
+\multicolumn{2}{c}{Pooled risk $\E P_n$} & Row limit\\
+$r$ & Full & Causal & Full & Causal & $q_1(I_r)$ \\
+\midrule
+1 & .162 (.008) & .203 (.007) & .0443 (.0026) & .0344 (.0021) & .0940\\
+3 & .428 (.006) & .476 (.005) & .0362 (.0010) & .0274 (.0009) & .3173\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Finite-Length Transfer to Two Qwen3.5 Checkpoints}\label{app:qwen35}
+
+Qwen3.5-27B and Qwen3.5-122B-A10B use different feed-forward
+architectures. The 27B checkpoint has a dense MLP. The 122B checkpoint
+routes tokens among experts and activates 10B parameters
+\citep{qwen2026qwen35}. In both checkpoints the first three decoder
+blocks use Gated DeltaNet and the fourth uses gated full causal
+attention. We run the released BF16 embedding and all three preceding
+blocks on every token, including their feed-forward and residual updates.
+In block four, all keys up to and including the query enter the softmax.
+We measure all $m=24$ query heads in 27B and all $m=32$ in 122B-A10B.
+Their head dimension is $d_h=256$, with four and two shared key/value
+heads, respectively.
+
+For row $i$ and head $h$, write $w_{hij}$ for the normalized attention
+weight on token $j$. The Gaussian-mark response and the learned-value
+amplitude are
+\[
+ R_Z(n)=\frac{\sqrt{2/\pi}}{mn}\sum_{h,i}
+               \Bigl(\sum_{j\le i}w_{hij}^2\Bigr)^{1/2},
+ \qquad
+ A_V(n)=\frac{1}{mn}\sum_{h,i}
+       \frac{\bigl\|\sum_{j\le i}w_{hij}v_{hj}\bigr\|_2}{\sqrt{d_h}}.
+\]
+The first integrates independent standard Gaussian scalar values given
+the learned weights. This conditional identity also underlies
+\cref{prop:finite-mean}. Its length prediction for the rank-one example
+uses the additional Gaussian score model. The second quantity uses
+the checkpoint's projected values and measures per-head output amplitude
+before the output gate and projection.
+
+\paragraph{Matched text and positions.}
+We shuffle the raw WikiText-103 training articles \citep{merity2017pointer}
+with a fixed seed and form 24 article-disjoint million-token streams
+using 5,705 articles. Each stream starts at a random offset in its first
+article and discards the unused suffix of its last article. Independent
+tokenization with each checkpoint gives identical hashes for all 24 streams.
+Every shorter context is a prefix. We measure native rotary positions
+through 262,144 tokens and the published static factor-four YaRN setting
+at every length through 1,000,000 tokens.
+
+For each stream and length, two independent panels draw one query per
+stratum from 1,024 equal-width subintervals of $[0,1)$ and map its
+quantile to a token. We share the quantiles across checkpoints, lengths
+and position settings. All causal keys enter every sampled row. We
+average over rows, then heads, then streams. Intervals use 20,000
+percentile bootstrap resamples of whole streams, with all observations
+from each stream kept together.
+
+\begin{table}[!ht]
+\caption{Mean marked response $R_Z$ and pre-gate learned-value amplitude
+$A_V$ on the same Qwen3.5 text streams. The causal $H=2$ Gaussian
+benchmark is evaluated at the exact token counts in the table.}
+\label{tab:qwen35-length}
+\centering\small
+\begin{tabular}{@{}lrccccc@{}}
+\toprule
+ & & & \multicolumn{2}{c}{$R_Z$} & \multicolumn{2}{c}{$A_V$}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Positions & Tokens & Gaussian $\E M_n$ & 27B & 122B-A10B & 27B & 122B-A10B\\
+\midrule
+\tablerows{tables/qwen35-length}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Length and position effects.}
+\Cref{tab:qwen35-length,fig:qwen35-length} show the responses under both position settings.
+Under fixed YaRN the 27B marked response falls $22.51\%$ (paired
+$95\%$ interval $[21.13,23.77]\%$) and the MoE response falls
+$17.45\%$ ($[16.66,18.15]\%$). The 27B reduction exceeds the MoE
+reduction by $5.06$ percentage points ($[4.17,5.93]$). Every head's
+stream-averaged response decreases between these endpoints. The effective
+exponents are $0.0746$ and $0.0561$, compared with $0.2481$ for the
+$H=2$ Gaussian head. Over the native window the reductions are $14.78\%$
+and $15.51\%$. At 262,144 tokens, switching from native positions to
+YaRN on identical rows raises $R_Z$ by $51.09\%$ and $46.63\%$.
+The cross-checkpoint comparison includes differences in model size,
+weights and head count as well as expert routing.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.83\linewidth]{figures/qwen35-length}
+\caption{Mean marked response relative to 32,768 tokens within each
+position setting. Shading gives pointwise paired $95\%$ intervals.
+The triangles give the finite-length prediction for the rank-one
+Gaussian head. The final YaRN point is exactly 1,000,000 tokens.}
+\label{fig:qwen35-length}
+\end{figure}
+
+\paragraph{A forecast calibrated at 32K.}
+As a separate predictive check, we fit one effective rank-one strength
+per checkpoint under fixed YaRN. We choose $\widehat H$ to match the
+mean $R_Z(32{,}768)$ on 12 reference streams and evaluate
+\cref{eq:finite-mean} at one million tokens. The other 12 streams supply
+the endpoint measurement. The fitted strengths are $3.425$ (27B) and
+$3.896$ (MoE). Their predictions are $0.10111$ and $0.12753$, compared
+with held-out means $0.12185$ and $0.15416$, respectively. The forecasts
+underestimate the noise retained at the endpoint by $17.03\%$ and
+$17.27\%$. Propagating the bootstrap limits of the short-length
+calibration means gives prediction ranges $[0.09825,0.10376]$ and
+$[0.12560,0.12946]$. The $95\%$ intervals for the independent endpoint
+means are $[0.12081,0.12289]$ and $[0.15335,0.15491]$. Here
+$\widehat H$ calibrates the aggregate response of the measured layer.
+The final quadrature refinement changes the forecasts by less than
+$5\times10^{-8}$.
+
+\paragraph{Learned values.}
+Under fixed YaRN the pre-gate RMS amplitude falls $7.35\%$ in 27B and
+$8.77\%$ in MoE. To compare amplitudes with a finite reference, we
+estimate each head's million-token mean on the 12 reference streams.
+On the 12 evaluation streams the average absolute deviation from that
+reference falls from $0.02143$ to $0.00128$ in 27B and from $0.02178$
+to $0.00148$ in MoE. Both query sampling and finite-stream variation
+contribute to the endpoint deviations.
+
+\paragraph{Implementation checks.}
+The prefix execution carries convolutional and recurrent state across
+8,192-token blocks. On a 256-token input, four 64-token blocks give
+relative $\ell^2$ differences of $0.30\%$ (27B) and $0.64\%$ (MoE)
+against the upstream eager layers with the explicit FP32 DeltaNet
+recurrence. On 72 sampled queries in a 2,307-token sequence, every head
+agrees with the upstream eager softmax to $1.2\times10^{-7}$ in
+absolute mark response, and the learned RMS readouts coincide. Independent
+8,192-key tile sums, including the last two million-context rows, give
+maximum absolute mark differences below $3.5\times10^{-6}$ and relative
+RMS-readout differences below $0.15\%$. Repeating four complete streams
+with 4,096-token prefix blocks changes either stream-averaged metric
+by at most $0.026\%$ across settings and lengths.
+
+\subsection{Predicting Long Responses from Short Texts}\label{app:qwen35-transfer}
+
+\paragraph{Prediction target and test design.}
+We used the original experiment to design a forecast of $R_Z$ at
+262,144, 524,288 and 1,000,000 tokens under fixed factor-four YaRN.
+The primary endpoint was one million. We continued the original article
+permutation to obtain 24 new streams comprising 5,761 previously unused
+articles. Both checkpoints used identical texts and query positions.
+We fixed the numerical predictions before executing either checkpoint
+on any new evaluation text. Each reported error compares a predicted
+layer mean with the mean of these 24 streams.
+
+\begin{table}[!ht]
+\caption{Locked forecasts on 24 new WikiText-103 streams under static
+YaRN. The first row gives the measured layer mean. Subsequent entries
+are signed relative errors, $100(\mathrm{prediction}/\mathrm{observed}-1)$
+in percent. The Gaussian fits and block forecasts use reference
+contexts of at most 32,768 tokens. The expanded-library rows use 21
+times as many reference tokens as the original block forecast.}
+\label{tab:qwen35-transfer}
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Qwen3.5-27B}
+ & \multicolumn{3}{c}{Qwen3.5-122B-A10B}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Tokens & 262,144 & 524,288 & 1,000,000 & 262,144 & 524,288 & 1,000,000\\
+\midrule
+\tablerows{tables/qwen35-transfer}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Predictors.}
+The first four comparisons are a Gaussian strength fitted to the
+layer mean, a separate Gaussian strength fitted to each head followed
+by averaging, a constant equal to the short-context layer mean and a
+power law through the 32,768- and 65,536-token means. Only the power
+law uses a second calibration length. All four use the 12 original
+reference streams. Each Gaussian fit inverts the finite-length causal
+formula in \cref{eq:finite-mean}.
+The per-head fitted strengths range from $1.67$ to $14.07$. Across all
+fits the largest absolute 32K calibration residual is $1.6\times10^{-5}$
+and the largest change on the final quadrature refinement is
+$7.7\times10^{-6}$.
+
+The primary block forecast retained 32,768 normalized hidden states
+from each reference text just before the first full attention layer.
+We drew the initial 4,096-token block from a reference start and each
+subsequent block independently from the 84 noninitial blocks, preserving
+the within-block order. We applied the learned projections and rotary
+embedding at the target positions and kept every causal key. Averaging
+the marked readout over 64 synthetic streams estimates
+\cref{eq:block-response} for this empirical block law. A sensitivity
+check used 2,048-token blocks. Both methods require long-position
+attention products on synthetic keys.
+
+Two controls were added after inspecting synthetic predictions and
+before measuring the new evaluation texts. First, a million-token
+draw takes 244 noninitial 4,096-token blocks. The original library
+contributes only $84[1-(83/84)^{244}]=79.5$ distinct noninitial
+blocks on average. We added 240 article-disjoint 32,768-token references
+(2,232 additional articles) and compared drawing from this larger
+library with replacement and with a distinct source for every block
+(\cref{cor:distinct-library}). This increases calibration from
+393,216 to 8,257,536 tokens per checkpoint.
+
+Second, on exactly the same raw token draws, query positions and
+4,096-token boundaries as the primary forecast, we recomputed the
+embedding and three preceding Gated DeltaNet blocks continuously across
+all joins. This preserves the incoming recurrent and convolutional state
+at each join. The input library is again just twelve 32,768-token
+prefixes. The method now requires executing the decoder prefix over
+each synthetic million-token stream. Its scores follow the joint
+transform described after \cref{prop:block-response}.
+
+\paragraph{What improved the forecast.}
+On the new 1M texts the observed means are $0.12334$ (27B) and
+$0.15499$ (MoE). The original 4K hidden-block forecast predicts
+$0.10237$ and $0.13184$. Fitting each Gaussian head separately reduces
+the one-strength errors, but still underpredicts by $14.8\%$ and
+$12.6\%$. Expanding the short-state library and using distinct source
+texts also leaves both predictions low (\cref{tab:qwen35-transfer}).
+On the identical original token draws, carrying the state through
+the three preceding decoder layers raises the predictions to $0.12810$
+and $0.15898$. Their signed errors are $+3.86\%$ and $+2.58\%$,
+with pointwise $95\%$ intervals $[3.38,4.37]\%$ and $[2.27,2.88]\%$.
+Relative to the hidden-block forecast, the paired mean absolute error
+per evaluation text falls by $0.01621$ ($[0.01503,0.01735]$) and
+$0.01915$ ($[0.01824,0.02007]$) in $R_Z$ units. The two-point power
+law gives the smallest absolute errors of the layer means at both
+intermediate lengths in both checkpoints. At one million it overshoots
+by $15.47\%$ and $4.12\%$.
+
+\paragraph{Uncertainty and scope.}
+We resampled the 24 new evaluation texts and the 64 synthetic draws
+independently 20,000 times, keeping panels, lengths, heads and matched
+forecasts together within each draw. The intervals condition on the
+short reference library. The Monte Carlo standard errors of the
+continuous-state endpoint predictions are $0.000177$ and $0.000143$.
+Absolute relative errors at 1M are below $10\%$ for 23 of 24 dense
+heads and 30 of 32 MoE heads. The worst errors are $+52.9\%$ and
+$+25.8\%$, respectively. These forecasts concern the layer-averaged
+weight concentration under independent marks, on this corpus, at
+this layer and position setting. Predicting learned-value error or
+downstream language-model quality requires additional observables.
+
+\subsection{Budgeted Forecasts and Learned Values at One Million Tokens}\label{app:qwen35-budget}
+
+The continuous-state forecast in \cref{app:qwen35-transfer} runs the
+first three decoder layers on a million synthetic tokens per draw.
+Write $C_i$ and $K_i$ for the responses of the same synthetic query
+at position $i$ using continuous and cached upstream states. We
+measured $R_Z$, the pre-gate learned-value RMS $A_V$, and $A_O$,
+the mean row RMS of the actual block-four attention update after
+the sigmoid gate and output projection, before the residual addition.
+
+Let $N=10^6$, take an even cap $L<N$, and let $\Delta_{a:b}$ denote the
+mean of $C_i-K_i$ for $a\le i\le b$. Using the last half of the
+observed prefix correction for the remaining positions gives
+\[
+ \widehat C_N=\overline K_{1:N}
+       +\frac{L}{N}\Delta_{1:L}
+       +\frac{N-L}{N}\Delta_{L/2+1:L}.
+\]
+With exact row averages, its error relative to full continuous replay
+is $(1-L/N)(\Delta_{L/2+1:L}-\Delta_{L+1:N})$.
+The identity also holds in expectation for unbiased row estimates.
+Accuracy thus depends on how closely the recent mean correction
+approximates the future mean correction. The gap between a synthetic
+stream and real text is a separate error. All terms use paired
+stratified query panels. The cached readout still attends to every
+causal key at its target position.
+
+We fixed $L=262{,}144$ as the primary budget and $65{,}536$ as a
+smaller budget before scoring. The 64 new synthetic draws used the
+original twelve 32,768-token references. We locked numerical forecasts
+before either checkpoint processed 24 further million-token texts
+containing 5,688 articles disjoint from all earlier texts and reference
+libraries. All methods and both checkpoints used the same evaluation
+texts and query positions.
+
+\begin{table}[!ht]
+\caption{Observed 1M layer means and signed relative forecast errors
+(\%). The constant uses the reference 32K mean, and the power law also
+uses the 64K reference mean. The last three columns give the length
+of the continuous simulation.}
+\label{tab:qwen35-budget}
+\centering\small
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Model & Metric & Observed & Constant & Power & Cached & 65,536 & 262,144 & 1,000,000\\
+\midrule
+\tablerows{tables/qwen35-budget}
+\bottomrule
+\end{tabular}
+\end{table}
+
+On these 24 texts the cached-state forecast underestimates $R_Z$ by
+$16.58\%$ (27B) and $14.73\%$ (MoE). Holding the synthetic block draws
+and cached 1M readout fixed, the 262,144-token prefix correction gives
+signed errors of $+3.45\%$ and $-2.12\%$, with conditional pointwise $95\%$ intervals
+$[2.81,4.10]\%$ and $[-2.52,-1.73]\%$. The $A_V$ errors are
+$+0.93\%$ and $+0.44\%$, and the $A_O$ errors are $+0.53\%$ and
+$-0.17\%$. The 65,536-token cap leaves larger concentration errors.
+The two-point power law gives the smallest absolute $A_V$ error
+for MoE. At the primary cap, MoE's $R_Z$ forecast falls below the
+observed mean while full synthetic replay exceeds it. Agreement with
+real text thus includes cancellation of the two errors.
+
+On one B300 per worker, the mean times per draw for the smaller cap,
+primary cap and full replay were $0.85$, $1.62$, $3.61$ seconds in 27B
+and $0.94$, $1.72$, $3.62$ seconds in MoE. Timings include upstream
+execution, assembly, all-key attention on the sampled rows and all
+three readouts. Building a short-state bank cost $1.17$ and $1.15$
+seconds per worker. We amortize one bank over 64 draws, as in a
+sequential run. The four parallel workers per checkpoint each built
+a copy for their 16 draws. Checkpoint loading and warm-up are excluded. Intervals
+resample whole new texts and simulation draws independently, holding
+the reference library fixed.
+
+\subsection{A Block-Four Intervention in the Complete Decoders}\label{app:qwen35-downstream}
+
+The concentration of a row and a language model's next-token loss are
+different observables. For a head whose distant keys receive mass $a$,
+write $\bar v_{\rm far}$ and $\bar v_{\rm near}$ for the
+attention-weighted value means normalized within each group. Removing
+the distant keys and renormalizing changes the full output by
+$y_{\rm full}-y_{\rm near}=a(\bar v_{\rm far}-\bar v_{\rm near})$.
+The effect at the language-model head depends also on the gate, output
+projection and subsequent decoder layers.
+
+We evaluated this intervention on eight prespecified streams from
+\cref{app:qwen35-budget}. Each has one million tokens. We scored
+the same last 1,024 next-token targets in three branches. At their
+1,024 query positions only, block four used all causal keys, the
+most recent 32,768 causal keys with renormalization, or a zero
+attention update. The zero branch keeps the residual path and
+feed-forward module. All earlier positions are shared. The suffix
+then passes through every remaining trained layer with its branch's
+own states, followed by final normalization and the language-model
+head. This uses all 64 decoder layers in 27B and all 48 in MoE.
+
+We averaged teacher-forced negative log likelihood (NLL, in nats
+per token), the forward KL divergence from the full predictive
+distribution to each intervention, and the fraction of changed
+top-1 tokens. Each stream contributes one mean. Intervals resample
+the eight whole matched suffixes. We measured the original mass on
+distant keys over all heads at 32 equally spaced queries per suffix.
+A duplicate unmodified suffix measures numerical variation of the
+decoder execution. The softmax kernel was also compared directly
+with FP32 attention sums at short length and with one million keys.
+
+\begin{table}[!ht]
+\caption{Next-token prediction on eight matched 1M-token texts.
+$\Delta$NLL is the intervention loss minus the full-attention loss in
+nats per token. Each $95\%$ interval uses 20,000 whole-text bootstrap
+resamples. KL is measured from the full prediction to the intervention.
+The last column gives the percentage of targets whose top-1 prediction changed.}
+\label{tab:qwen35-downstream}
+\centering\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Model & Block four & NLL & $\Delta$NLL & $95\%$ interval & KL & Top-1 change (\%)\\
+\midrule
+\tablerows{tables/qwen35-downstream}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The full-attention losses were $1.7478$ nats per token for 27B and
+$1.5083$ for MoE. Keys outside the recent window received $55.09\%$
+and $44.42\%$ of attention mass on the probes. The paired intervals
+for the recent-window loss change include zero in both checkpoints
+(\cref{tab:qwen35-downstream}). Loss increased on two of eight
+texts in 27B and four of eight in MoE. Removing the entire attention
+update increased mean loss by $0.0180$ nats in 27B. The MoE mean
+increase was $0.0164$, with a wider interval spanning zero
+(\cref{fig:qwen35-downstream}). In seven streams, all 1,024 targets
+belong to one article that begins inside the 32K window. The eighth
+suffix crosses an article boundary 208 tokens before the end.
+These targets measure ordinary continuation of concatenated articles.
+
+\paragraph{From attention mass to the projected update.}
+In a follow-up at the same 32 probe positions per suffix, we recomputed both attention
+outputs with FP32 scores, softmax probabilities and weighted value sums,
+then applied the learned gate and output projection in checkpoint
+precision. Let $o$ denote the complete fourth-block attention update.
+Across the 256 probes per checkpoint, the ratio
+$\big(\sum\|o_{\rm full}-o_{\rm recent}\|^2/\sum\|o_{\rm full}\|^2\big)^{1/2}$
+was $7.70\%$ for 27B and $17.33\%$ for MoE, with whole-text intervals
+$[7.25,8.20]\%$ and $[16.32,18.63]\%$. The identity above explains
+where distant mass enters the output. The value difference, gate and
+projection determine the size of the perturbation that subsequent
+layers receive.
+
+\begin{samepage}
+\paragraph{Numerical controls.}
+Repeating the unmodified suffix gave identical scores on all eight 27B texts.
+In MoE, the duplicate full branch changed mean NLL by $+0.00095$
+nats, had KL $0.00310$, and changed $1.81\%$ of top-1 predictions.
+The recent-window branch changed $2.65\%$ of top-1 predictions.
+Its mean NLL relative to that duplicate was $+0.00023$ with paired
+interval $[-0.00353,+0.00359]$.\par
+\end{samepage}
+
+As a short-input implementation check, we compared all three branches with an
+explicit-mask eager computation on 256 tokens. The largest branch-mean
+NLL difference was $0.0037$ (27B) and $0.0148$ (MoE). At one million
+keys the full and recent attention kernels agreed with FP32 weighted
+sums to within $0.27\%$ in relative $\ell^2$ norm on independent
+test rows.
+
+We repeated all eight texts per checkpoint with 4,096-token decoder
+prefix tiles in place of 8,192-token tiles, holding the attention
+window, targets and weights fixed. All 27B per-token scores matched
+exactly across tile sizes. For MoE, the recent-window loss change
+was $+0.00010$ nats per token ($[-0.00190,+0.00206]$), and zeroing
+the update changed loss by $+0.01409$ ($[-0.00171,+0.03632]$).
+Both intervals again resample the same eight texts.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=.83\linewidth]{figures/qwen35-downstream}
+\caption{Paired change in loss on the final 1,024 targets of each text.
+Each line joins the two interventions on the same suffix. Diamonds
+give the mean across texts, with pointwise $95\%$ bootstrap intervals.}
+\label{fig:qwen35-downstream}
+\end{figure}
+
+\subsection{Reproduction}
+
+The supplementary \texttt{README} gives the commands, seeds and software
+requirements for each experiment. The two direct single-head simulations
+used about 13 GPU-hours. The all-token two-layer simulation uses CUDA and Triton.
+The continuous and quantized summaries can be regenerated on a CPU with
+\texttt{analyze\_two\_layer.py} and \texttt{analyze\_two\_layer\_lattice.py}. The command
+\texttt{python make\_figures.py} from the \texttt{scripts} directory
+regenerates the five Gaussian-experiment figures. The Qwen3.5 length
+curves and paired suffix comparisons are drawn by
+\texttt{plot\_qwen35.py} and \texttt{plot\_qwen35\_downstream.py}.

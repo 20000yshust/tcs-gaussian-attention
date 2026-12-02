@@ -1,0 +1,109 @@
+%%%%%%%% ICML 2027 SUBMISSION %%%%%%%%
+% Build:  latexmk -pdf paper
+%   or:  pdflatex paper; bibtex paper; pdflatex paper; pdflatex paper; pdflatex paper
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% Blind version for review. For the camera-ready version use
+% \usepackage[accepted]{icml2027} and fill in the author block below.
+\usepackage{icml2027}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\op}{\mathrm{op}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\diag}{diag}
+% Expandable \input for generated table rows (plain \input breaks before \bottomrule).
+\makeatletter
+\newcommand{\tablerows}[1]{\@@input #1.tex }
+\makeatother
+
+\icmltitlerunning{Gaussian Self-Attention at Long Contexts}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Gaussian Self-Attention at Long Contexts:\\
+             Sharp Rates, Score Rank, and Causal Masks}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Author}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution, Anonymous City, Anonymous Country}
+  \icmlcorrespondingauthor{Anonymous Author}{anonymous@example.org}
+
+  \icmlkeywords{attention, transformers, long context, token sample complexity,
+    random energy model, extreme value theory}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+We resolve the sharpness question for the Gaussian pooled-mean bound
+of Bohbot et al.\ (2026). For i.i.d.\ Gaussian tokens in fixed dimension, the
+worst-case expected error of a pooled $1$-Lipschitz statistic under
+full or causal attention is $n^{-\beta(H)+o(1)}$, where
+$\beta(H)=\min\{1/2,1/(1+H^2)\}$ and $H$ is the whitened score norm.
+A linear mean attains this rate. The exponent doubles the earlier one
+for $H\ge1$ and remains sharp for a stationary Gaussian AR(1) process
+plus an independent bounded i.i.d.\ shift sequence. For i.i.d.\ Gaussian
+tokens at $H_n\gtrsim\sqrt{2\log n}$, individual outputs retain
+independent value noise. For any linear value map, its component
+orthogonal to the score space contributes pooled risk of order its
+squared Frobenius norm times
+$\prod_{j\ge2}(1+\sigma_j\sqrt{2\log n})^{-1}$, where $\sigma_j$ are the
+normalized score singular values. In rank-one hardmax, independent
+unit-variance values give pooled variances of $1/2$ under full attention
+and $1/4$ under a causal mask.
+On 24 held-out million-token texts, forecasts using cached short-context
+states underestimate mean fourth-layer attention concentration by
+$14.7$--$16.6\%$ in two Qwen3.5 checkpoints. Recomputing the preceding
+layers on synthetic prefixes brings both forecasts within $3.5\%$ of
+the measured means.
+\end{abstract}
+
+\input{main-text}
+
+\section*{Impact Statement}
+
+This paper presents work whose goal is to advance the field of machine
+learning. It is a theoretical study of the statistical behavior of an
+attention layer on idealized inputs. There are many potential societal
+consequences of our work, none of which we feel must be specifically
+highlighted here.
+
+\input{ai-statement}
+
+\bibliography{refs}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+\input{appendix}
+
+\end{document}

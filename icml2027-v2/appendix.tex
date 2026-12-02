@@ -1,0 +1,276 @@
+% Appendix: overview, full statements, proofs, numerical details.
+
+\section{Overview of the Appendix}\label{app:overview}
+
+\Cref{app:statements} gives the full statements of results that were
+shortened or only mentioned in the main text. \Cref{app:lemmas} contains
+two estimates for Gaussian samples that are used throughout.
+\Cref{app:row,sec:typical,sec:expected-pool,app:causal} prove the
+fixed-strength results for i.i.d.\ tokens. \Cref{app:dependent}
+proves the sharp pooled rate for dependent Gaussian location mixtures.
+\Cref{app:depth} gives the
+comparison across layers.
+\Cref{sec:growing-proof}
+treats a growing strength with a fixed score matrix,
+\cref{sec:spectrum-proof} proves the bounds that are uniform in the
+singular spectrum, and \cref{sec:prefix-proof} derives the planar
+crossover. \Cref{app:numerics} describes the numerical experiments.
+\Cref{tab:roadmap} lists where each statement is proved.
+
+\begin{table}[h]
+\caption{Where the statements are proved.}
+\label{tab:roadmap}
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Proof\\
+\midrule
+\cref{thm:lipschitz}, upper bound & \cref{sec:typical}, first paragraph,
+   using \eqref{eq:conditional} from \cref{app:row}\\
+\cref{thm:lipschitz}, extremal head & \cref{sec:typical}\\
+\cref{thm:dependent} & \cref{app:dependent}\\
+\cref{thm:row} and \cref{thm:critical} (through \cref{thm:critical-full})
+   & \cref{app:row}\\
+\cref{thm:marked}, typical exponents & \cref{sec:typical}\\
+\cref{thm:marked}, expected exponents & $Q_n$: \cref{thm:row} applied to
+   the marked head; $P_n$: \cref{sec:expected-pool}\\
+Causal statements of \cref{thm:lipschitz,thm:row,thm:marked}
+   (\cref{thm:causal}) & \cref{app:causal}\\
+\cref{thm:two-layer} and \cref{prop:depth-transfer} & \cref{app:depth}\\
+\cref{thm:rows} and \cref{cor:rank} (through \cref{thm:growing}) &
+   \cref{sec:growing-proof}, first three subsections\\
+\cref{thm:clipping} & \cref{sec:clipping-proof}\\
+\cref{thm:records} & \cref{sec:records-proof}\\
+\cref{thm:aligned} & \cref{sec:aligned-proof}\\
+\cref{thm:value-risk} & \cref{app:mixed-values}\\
+\cref{cor:mixed-values} & \cref{app:mixed-values}\\
+\cref{thm:spectrum} & \cref{sec:spectrum-proof}\\
+\cref{thm:spectrum} with a growing token dimension & \cref{app:dimension}\\
+\cref{thm:crossover} (through \cref{thm:crossover-full}) &
+   \cref{sec:prefix-proof}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Full Statements and Additional Results}\label{app:statements}
+
+\subsection{Fixed Strength}
+
+The causal statements of \cref{thm:lipschitz,thm:row,thm:marked} are
+proved together, and we record them as one theorem.
+
+\begin{theorem}[Causal self-attention]\label{thm:causal}
+For the causal outputs $F_i(X_i)$, \cref{thm:lipschitz} holds with the
+same exponent and the same extremal head. In the setting of
+\cref{thm:row}, both the error at the last position and the average of
+the individual expected squared errors over all $n$ positions have
+exponent $\gamma_1(H)$. All four exponents of the marked head in
+\cref{thm:marked} are unchanged.
+\end{theorem}
+
+The main text states \cref{thm:critical} without the power of the
+logarithm at the threshold and without the causal case. The proof in
+\cref{app:row} gives the following statement.
+
+\begin{theorem}[The boundary of the parametric regime, full statement]
+\label{thm:critical-full}
+In the setting of \cref{thm:row}, let $R_n$ be the expected squared error
+of a single output, for a query from the context or an independent one.
+If $H<1/\sqrt2$, then
+\[
+ nR_n\longrightarrow
+ \E\bigl[e^{\norm{AX}^2}\bigl(\norm{V}_{\mathrm F}^2+\norm{VAX}^2\bigr)\bigr]
+\]
+with $X\sim\mathcal N(0,I_d)$.
+At $H=1/\sqrt2$, let $\mathcal E$ be the eigenspace of $A^\top A$ for its
+largest eigenvalue, $\mu=\dim\mathcal E$ and
+$\iota=\ind\{VA|_{\mathcal E}\ne0\}$. Then
+$R_n=\Theta(n^{-1}(\log n)^{\mu/2+\iota})$. Under a causal mask the
+average risk over all positions is of order $n^{-1}\log n$ for
+$H<1/\sqrt2$ and of order $n^{-1}(\log n)^{\mu/2+\iota+1}$ at
+$H=1/\sqrt2$.
+\end{theorem}
+
+\subsection{Growing Strength with a Fixed Score Matrix}
+
+Throughout this subsection we fix a score matrix $B$ with
+$\norm{B}_{\op}=1$ and rank $r\ge1$, and use $A_n=H_nB$ with a
+deterministic $H_n\ge0$. A row is \emph{concentrated}, or \emph{frozen},
+if for large $n$ a bounded number of keys carries a positive fraction of
+its weight. Constants may depend on $B$ and on the fixed dimension.
+\Cref{thm:rows} and \cref{cor:rank} are parts of the following statement.
+
+\begin{theorem}[Growing strength and the rank of the score map]
+\label{thm:growing}
+The following conclusions hold for both full and causal attention.
+\begin{enumerate}
+\item Suppose that $H_n\to\infty$ and $H_n=o(a_n)$, and set
+$T_n=\log n/H_n^2$. Then
+\[
+ \frac{1}{T_n}\bigl(\log\E M_n,\ \log\E Q_n,\
+                \log(a_n^{r-1}\E P_n)\bigr)\ \longrightarrow\ (-1,-1,-2).
+\]
+The same convergence holds in probability when $M_n,Q_n,P_n$ replace their
+expectations.
+\item If $\liminf H_n/a_n>0$, then
+\[
+  \E P_n=\Theta(a_n^{-(r-1)}),\qquad
+  P_n=\Theta_{\mathbb P}(a_n^{-(r-1)}),\qquad Q_n=\Theta_{\mathbb P}(1).
+\]
+If moreover $r=1$, then $\liminf\operatorname{Var}(Q_n)>0$.
+\item If $H_n/a_n\to c\in[0,\infty]$, then
+\[
+ \E Q_n\longrightarrow q_c(B),\qquad
+ q_c(B)=\E\left(1-\frac{1}{c\|BG\|}\right)_+
+ \quad(0<c<\infty),\quad G\sim\mathcal N(0,I_d),
+\]
+with $q_0(B)=0$ and $q_\infty(B)=1$. If $r\ge2$, then also
+$Q_n\to q_c(B)$ in $L^2$.
+\end{enumerate}
+\end{theorem}
+
+For example, $H_n^2=\log n/(\lambda\log\log n)$ with $\lambda>0$ gives
+$Q_n=(\log n)^{-\lambda+o_{\mathbb P}(1)}$ and
+$P_n=(\log n)^{-2\lambda-(r-1)/2+o_{\mathbb P}(1)}$: each additional
+direction of the score map improves the logarithmic exponent of the squared
+pooled mean by $1/2$, an effect that the fixed-$H$ power laws cannot see.
+The theorem also yields consistency criteria that apply to strength
+sequences without a limit.
+\begin{itemize}
+\item For every rank, $\E Q_n\to0$ if and only if $H_n=o(a_n)$.
+\item For $r=1$, $\E P_n\to0$ if and only if $H_n=o(a_n)$. For $r\ge2$, by
+contrast, $\E P_n\to0$ for every sequence $H_n$, with the uniform upper
+bound $\E P_n=O_B((1+\log n)^{-(r-1)/2})$.
+\end{itemize}
+The criteria for $\E Q_n$ and for rank one follow from
+\cref{thm:growing}, since $P_n\le Q_n$ and any subsequence along
+which $H_n/a_n$ stays bounded away from zero falls under part~2; the
+uniform bound for $r\ge2$ is the two-query estimate of
+\cref{sec:angle}. Because the outputs have
+uniformly bounded Gaussian fourth moments, the same criteria hold for
+convergence in probability. For rank one, the two orders of limits
+therefore differ: at any fixed strength the pooled risk tends to
+zero, whereas passing to hardmax at each length first gives the positive
+limits of \cref{thm:records}. These criteria give the last sentence of
+part~1 of \cref{thm:rows} and the last two statements of \cref{cor:rank}.
+
+In the rank-one hardmax limit of \cref{thm:records}, the proof in
+\cref{sec:records-proof} also shows that under full attention the
+tokenwise risk $Q_n$ converges in law to an exponential variable with
+mean one, and that under a causal mask its limiting variance is $1/2$.
+
+\subsection{A Growing Token Dimension and the Size of the Constants}
+\label{app:dimension}
+
+\Cref{thm:spectrum} also allows the token dimension to grow with $n$ if
+$\operatorname{rank}(B_n)\le r$ for fixed $r$. The relevant subspace is
+$\operatorname{im} B_n+\operatorname{im} B_n^\top$, of dimension at most
+$2r$. Writing $P$ for the projection onto this space gives $B_n=PB_nP$,
+so projecting each token preserves every logit, including the self score.
+In an orthonormal basis the projected tokens are standard Gaussian and
+independent of the marks. Padding to dimension $2r$ preserves all nonzero
+singular values. Thus the bounds under either mask have constants
+depending only on $r$ and the strength lower bound $h$ where required.
+
+Rank also affects the size of the constants. For $A=H\Pi_r$ with $\Pi_r$
+a rank-$r$ orthogonal projection, $H<1/\sqrt2$ and
+$\norm V_{\mathrm F}=1$, the limit of $nR_n$ in \cref{thm:critical} is at
+least $\E e^{H^2\|\Pi_rX\|^2}=(1-2H^2)^{-r/2}$. This is $2^{64}$ at
+$H=1/2$ and $r=128$. In the independent-noise model $\sum_jp_j=1$ gives
+$\E P_n\ge1/n$, so the constant in the upper bound $C_d/N_n$ must absorb
+$N_n/n$ when that ratio is large.
+
+\subsection{The Planar Crossover}
+
+For $s\ge0$, $0<q\le1$ and $Z\sim\mathcal N(0,1)$, set
+\begin{equation}\label{eq:prefix-concurrence}
+ K_s(q)=\E_Z\!\left[
+ \frac{1}{\Phi(Z)+e^{s^2/2-sZ}\{\Phi(s-Z)+q^{-1}-1\}}\right].
+\end{equation}
+As shown in \cref{sec:prefix-proof}, $K_s(q)$ is the limiting
+probability that two hardmax rows select the same key when the angle
+$\theta$ between their query directions satisfies $z_n\sin\theta\to s$,
+where $z_n=\Phi^{-1}(1-1/n)$, and $q$ is the length of the shorter prefix
+divided by that of the longer one. At $q=1$ this is the Brown--Resnick
+extremal concurrence probability of
+\citet[Example~6]{dombry2018probabilities}; the term $q^{-1}-1$ accounts
+for the keys that only the later query can see.
+
+\begin{theorem}[Planar crossover, full statement]\label{thm:crossover-full}
+Let $B_n=\operatorname{diag}(1,\varepsilon_n)$ with $0\le\varepsilon_n\le1$
+and $a_n\varepsilon_n\to\lambda\in[0,\infty)$. Under exact hardmax, or under
+softmax with $H_n/a_n\to\infty$, the limits of $\E P_n$ for full and causal
+attention are, respectively,
+\begin{equation}\label{eq:crossover-curves}
+ \mathcal F(\lambda)=\tfrac12\E_D K_{\lambda |D|}(1),
+ \qquad
+ \mathcal C(\lambda)=\tfrac12\E_D\int_0^1 K_{\lambda |D|}(q)\,dq,
+\end{equation}
+where $D$ is a centered Cauchy variable with scale two. Both functions are
+continuous, $\mathcal F(0)=1/2$, $\mathcal C(0)=1/4$, and
+$0<\mathcal C(\lambda)<\mathcal F(\lambda)$ for every finite $\lambda$. Both
+are of order $(1+\lambda)^{-1}$ as $\lambda\to\infty$.
+\end{theorem}
+
+\subsection{Remarks on the Value Map}\label{app:mixed-values}
+
+\begin{proof}[Proof of \cref{thm:value-risk}]
+Write $\Pi=\Pi_n$ and condition on $\mathcal G=\sigma(\Pi X_1,\ldots,\Pi X_n)$.
+Since $B_n=\Pi B_n\Pi$, every logit and hence every $p_j$ is
+$\mathcal G$-measurable under either mask. The residuals $(I-\Pi)X_j$
+are independent centered Gaussians of covariance $I-\Pi$, independent of
+$\mathcal G$. The conditional mean of $\bar O$ is $\sum_jp_jV\Pi X_j$
+and its conditional covariance is $(\sum_jp_j^2)V(I-\Pi)V^\top$.
+Taking the trace and adding the squared conditional mean proves the
+identity after averaging over $\mathcal G$. By \cref{lem:collision},
+$\E\sum_jp_j^2$ equals $\E P_n$ for independent unit-variance marks
+on these scores. Part~2 of \cref{thm:spectrum} bounds this factor above
+and below by constants times $1/N_n$.
+\end{proof}
+
+\Cref{thm:clipping} describes the error along the score directions. Once
+the query norm is large enough, the
+empirical softmax barycenter reaches the boundary of the scaled Gaussian
+sample, so the weighted key average saturates at norm about $a_n$ instead
+of growing linearly with the query. In \cref{thm:aligned}, the two choices
+of value (an independent mark, or the key projection itself) lead to
+different orders in $n$. The softmax condition in \cref{thm:aligned}
+suffices for this finer logarithmic scale, but its sharp threshold remains
+open.
+
+\begin{proof}[Proof of \cref{cor:mixed-values}]
+For either mask, conditioning on $S=(S_1,\ldots,S_n)$ fixes the pooled
+column weights $p_j=n^{-1}\sum_iw_{ij}$. The pooled output is
+$\vartheta_n\sum_j p_j S_j+\sqrt{1-\vartheta_n^2}\sum_j p_j Z_j$.
+The second sum has conditional mean zero and conditional variance
+$\sum_jp_j^2$, so for every $n$
+\[
+ \E[\overline O^{\,2}\mid S]
+ =\vartheta_n^2\Big(\sum_jp_jS_j\Big)^2+(1-\vartheta_n^2)\sum_jp_j^2 .
+\]
+The expected first square is $(c_m+o(1))/\log n$ by \cref{thm:aligned}
+with coincident key and query directions. By \cref{lem:collision}, the
+expected sum of squared weights equals the pooled risk for independent
+standard Gaussian marks, which is $b_m+o(1)$ by \cref{thm:records}. The softmax
+condition in \cref{thm:aligned} implies $H_n/a_n\to\infty$, as required
+by \cref{thm:records}. Both error terms are independent of $\vartheta_n$.
+\end{proof}
+
+\subsection{Marks That Are Not Gaussian}
+
+The expectation formulas for $P_n$ and $Q_n$ in both strength regimes hold
+for any i.i.d.\ centered marks of unit variance that are independent of the
+scores, because the conditional second moments depend only on the
+covariance of the marks (\cref{lem:collision}). Probability statements, by
+contrast, depend on the law of the marks. For example, take symmetric sign
+marks and full rank-one hardmax. With probability $1/2$ the two extreme
+marks agree, and then $P_n=1$. On the complementary event
+$P_n=(2N_+/n-1)^2$, where $N_+$ is the number of queries with positive
+sign; since the two marks are independent of the score tokens, $nP_n$
+converges in law to $\chi^2_1$ on that event. The same limiting expected
+risk $1/2$ thus arises from two different scales.
+
+\input{appendix-proofs}
+
+\input{appendix-numerics}

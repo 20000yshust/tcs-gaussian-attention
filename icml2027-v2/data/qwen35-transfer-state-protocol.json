@@ -1,0 +1,9 @@
+{
+  "original_protocol_sha256": "cdc87ddb5db09ae417728db610cbca1a68aa51a6674b210172188001a5cafc20",
+  "mechanism": "continuous",
+  "reason": "The hidden-block forecasts encode each source with its own preceding history. To isolate this approximation, hold the sampled token blocks, positions, offsets, queries and numerical kernels fixed and change only how the state preceding the measured layer is obtained. This comparison was specified using synthetic predictions before new evaluation outputs.",
+  "source_budget": "The same twelve 32768-token reference prefixes and the identical 64 length-one-million draws as the original 4096-token block forecast.",
+  "execution": "Assemble raw tokens for each original draw, then run the real embedding and first three gated recurrent decoder blocks continuously over the synthetic stream, carrying state across all block joins. Measure the same full-attention rows. This requires a million-token synthetic prefix execution and tests a different computational budget from transplanting short hidden states.",
+  "comparison": "Report the conditional mean forecast, signed relative error and paired difference in mean absolute text error against the original hidden-block forecast. The conditional-product formula for transplanted blocks does not apply once preceding recurrent state couples their scores.",
+  "locking_rule": "Freeze this numerical prediction with the other forecasts before measuring any of the new texts."
+}

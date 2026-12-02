@@ -1,0 +1,98 @@
+{
+  "reference_family": "causal rank-one Gaussian marked head",
+  "meshes": [
+    {
+      "step": 0.4,
+      "query_order": 5,
+      "key_order": 8
+    },
+    {
+      "step": 0.27,
+      "query_order": 8,
+      "key_order": 12
+    },
+    {
+      "step": 0.19,
+      "query_order": 10,
+      "key_order": 16
+    }
+  ],
+  "bootstrap_seed": 100703,
+  "bootstrap_replicates": 20000,
+  "models": {
+    "dense": {
+      "model": "Qwen/Qwen3.5-27B",
+      "position_setting": "static_yarn_factor_4",
+      "calibration_length": 32768,
+      "evaluation_length": 1000000,
+      "calibration_streams": 12,
+      "evaluation_streams": 12,
+      "fit": {
+        "target": 0.158221403098428,
+        "effective_H": 3.424610899748289,
+        "fitted_32k": 0.15822144282345377,
+        "predicted_1m": 0.10110559555131632,
+        "max_last_grid_change": 3.95462918523215e-08
+      },
+      "fits_at_calibration_bootstrap_limits": [
+        {
+          "target": 0.15497865734985772,
+          "effective_H": 3.374126510887612,
+          "fitted_32k": 0.1549786905377727,
+          "predicted_1m": 0.09825411270767763,
+          "max_last_grid_change": 3.308206539265335e-08
+        },
+        {
+          "target": 0.16122285328498293,
+          "effective_H": 3.4716104273590487,
+          "fitted_32k": 0.16122289854400976,
+          "predicted_1m": 0.10375975169945535,
+          "max_last_grid_change": 4.509672146824073e-08
+        }
+      ],
+      "heldout_mean": 0.12185481432627537,
+      "heldout_95_interval": [
+        0.12081294620762678,
+        0.12288871538418852
+      ],
+      "forecast_relative_error": -0.17027820270934446
+    },
+    "moe": {
+      "model": "Qwen/Qwen3.5-122B-A10B",
+      "position_setting": "static_yarn_factor_4",
+      "calibration_length": 32768,
+      "evaluation_length": 1000000,
+      "calibration_streams": 12,
+      "evaluation_streams": 12,
+      "fit": {
+        "target": 0.1874715725005487,
+        "effective_H": 3.895549879399016,
+        "fitted_32k": 0.18747156496189082,
+        "predicted_1m": 0.12753471970757313,
+        "max_last_grid_change": 3.527449657370063e-08
+      },
+      "fits_at_calibration_bootstrap_limits": [
+        {
+          "target": 0.18536980306127543,
+          "effective_H": 3.8606547959579007,
+          "fitted_32k": 0.18536981127511032,
+          "predicted_1m": 0.1255960682668148,
+          "max_last_grid_change": 3.5893778088658124e-08
+        },
+        {
+          "target": 0.1895501485329507,
+          "effective_H": 3.9302394791152424,
+          "fitted_32k": 0.18955012476306174,
+          "predicted_1m": 0.12945759004439433,
+          "max_last_grid_change": 3.3692074741242806e-08
+        }
+      ],
+      "heldout_mean": 0.15416375109007271,
+      "heldout_95_interval": [
+        0.1533522017605733,
+        0.1549148103442847
+      ],
+      "forecast_relative_error": -0.17273211889441598
+    }
+  }
+}

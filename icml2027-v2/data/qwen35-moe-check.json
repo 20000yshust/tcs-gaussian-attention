@@ -1,0 +1,52 @@
+{
+  "model": "Qwen/Qwen3.5-122B-A10B",
+  "revision": "dc4d348443bc740c68e2d77492492c11606384d5",
+  "stream": 0,
+  "prefix": {
+    "tokens": 256,
+    "block_size": 64,
+    "relative_l2_vs_eager_recurrence": 0.006418133620172739,
+    "relative_l2_vs_one_fast_block": 0.006741647142916918
+  },
+  "vs_official_eager": {
+    "native": {
+      "tokens": 2307,
+      "queries": 72,
+      "heads": 32,
+      "max_abs_mark": 5.960464477539063e-08,
+      "relative_l2_value_rms": 0.0
+    },
+    "yarn": {
+      "tokens": 2307,
+      "queries": 72,
+      "heads": 32,
+      "max_abs_mark": 1.1920928955078125e-07,
+      "relative_l2_value_rms": 0.0
+    }
+  },
+  "independent_key_tiles": {
+    "native": {
+      "positions": [
+        0,
+        32767,
+        262142,
+        262143
+      ],
+      "heads": 32,
+      "max_abs_mark": 2.767471122343268e-06,
+      "relative_l2_value_rms": 0.00014874470070935786
+    },
+    "yarn": {
+      "positions": [
+        0,
+        32767,
+        262143,
+        999998,
+        999999
+      ],
+      "heads": 32,
+      "max_abs_mark": 3.4792676130157574e-06,
+      "relative_l2_value_rms": 0.0005988261546008289
+    }
+  }
+}
